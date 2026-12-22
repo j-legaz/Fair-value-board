@@ -3,5 +3,10 @@
   "name": "fair-value-board",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
-  "workers_dev": true
+  "workers_dev": true,
+
+  // The saved scorecard, and the timer that makes sure the logger keeps running.
+  "durable_objects": { "bindings": [{ "name": "BOARD_LOG", "class_name": "BoardLog" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardLog"] }],
+  "triggers": { "crons": ["7,22,37,52 * * * *"] }
 }
