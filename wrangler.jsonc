@@ -1,0 +1,7 @@
+// Settings Cloudflare reads when it deploys the board. The name must match the Worker's name in Cloudflare.
+{
+  "name": "fair-value-board",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true
+}
