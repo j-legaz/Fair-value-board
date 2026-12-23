@@ -1,0 +1,21 @@
+// The logger: saving a window, settling it, and sending the page only what changed.
+import { load, ok, finish, storage } from "./lib.mjs";
+const W=await load("openMarket");
+let full=0; const {db,ctx}=storage((q)=>{if(/SELECT data FROM rows ORDER/.test(q))full++});
+const RD=Date; let T=RD.parse("2027-07-10T16:02:05Z"); globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};
+let strike=90000,result="",hold={}; const iso=t=>new RD(t).toISOString(),W9=9e5;
+globalThis.fetch=async u=>{u=new URL(u);const J=o=>new Response(JSON.stringify(o)),close=Math.floor(T/W9)*W9+W9,p=u.pathname;
+ if(p.endsWith("/candles"))return J([...Array(125)].map((_,i)=>[Math.floor(T/6e4)*60-60*(i+1),0,0,0,90000+(i%7)*10,1]));
+ if(p.endsWith("/ticker"))return J({bid:"90010",ask:"90012",price:"90011"}); if(p.endsWith("/Ticker"))return J({result:{X:{b:["90010"],a:["90012"],c:["90011"]}}}); if(p.includes("/ticker/btcusd"))return J({bid:"90010",ask:"90012",last:"90011"});
+ if(p.endsWith("/markets"))return J({markets:[{ticker:"KXBTC15M-"+close,floor_strike:strike,close_time:iso(close),open_time:iso(close-W9),yes_ask_dollars:"0.55",no_ask_dollars:"0.47",status:"active"}]});
+ if(p.endsWith("/orderbook"))return J({orderbook_fp:{yes_dollars:[["0.53","5"]],no_dollars:[["0.45","5"]]}});
+ return J({market:{ticker:"x",result,expiration_value:"90020"}})};
+const mk=()=>new W.BoardLog(ctx,{}); let L=mk(); await L.wake();
+strike=null; await L.alarm(); let r=await L.read(-1); ok("no bet while the target is missing",r.rows.length===0,L.meta("why"));
+strike=90000; T+=16e3; await L.alarm(); r=await L.read(r.v,true); ok("new row sent on its own",r.part&&r.rows.length===1,JSON.stringify(r.rows[0]).slice(0,150)); const v1=r.v;
+T+=13.5*6e4; result="yes"; await L.alarm(); r=await L.read(v1,true); ok("settled row re-sent",r.rows.some(x=>x.result==="up"&&x.pnl!==undefined)&&r.part);
+ok("nothing resent when unchanged",(await L.read(r.v,true)).rows===undefined);
+for(let i=0;i<50;i++)await L.read(-1); ok("50 plain requests read storage once",full===1,"full reads: "+full);
+const all=(await L.read(-1)).rows,sorted=JSON.stringify(all.map(x=>x).sort((a,b)=>a.close-b.close)); ok("memory matches storage",sorted===JSON.stringify(db.prepare("SELECT data FROM rows ORDER BY close").all().map(x=>JSON.parse(x.data))));
+L=mk(); await L.wake(); r=await L.read(v1,true); ok("after a restart an old page gets everything",r.part===false&&r.rows.length===all.length);
+finish();
