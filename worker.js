@@ -26,6 +26,7 @@ function upstream(route, env) {
   const fixed = {
     coinbase: [base("COINBASE_BASE") + "/products/BTC-USD/ticker", 2000],
     candles: [base("COINBASE_BASE") + candlesQuery(), 30000],
+    candlesPlain: [base("COINBASE_BASE") + "/products/BTC-USD/candles?granularity=60", 30000], // no times: rarely refused, but can be several minutes old
     kraken: [base("KRAKEN_BASE") + "/0/public/Ticker?pair=XBTUSD", 2000],
     bitstamp: [base("BITSTAMP_BASE") + "/api/v2/ticker/btcusd/", 2000],
     markets: [base("KALSHI_BASE") + "/markets?series_ticker=KXBTC15M&status=open&limit=20", 2000],
@@ -61,6 +62,14 @@ async function get(route, env) {
   if (answer.ok) cache.set(url, [now, answer]);
   if (cache.size > 200) cache.clear();
   return answer;
+}
+
+// Coinbase's price history. It often refuses exact times ("429") when many Cloudflare users ask at once, so the plain request is the backup.
+async function history(env) {
+  const exact = await get("candles", env);
+  if (exact.ok) return exact;
+  const plain = await get("candlesPlain", env);
+  return plain.ok ? { ...plain, plain: true } : exact;
 }
 
 // ---------- the model, copied from the board page when this file is built, so both always agree
@@ -176,6 +185,7 @@ const CENTS_OFF = [1, 2]; // how far under the asking price each paper offer is
 const PULL = 60e3; // paper offers are pulled a minute before the window closes
 const OFFER_TRIES = 12; // how often to ask for a finished window's prices before leaving its paper offers unscored
 const MOST = 5000; // the most rows the page is sent
+const HISTORY_OLD = 15; // minutes. Older price history than this is not used. At 15 it adds about 0.001 to a forecast error of 0.225 (67,981 past windows).
 const SLOT = (PRE * 1000) / 6; // our own price is noted six times in the minute before each window opens
 
 // The side the board thinks is worth more than it costs, by any amount, and paper offers a little under its asking price.
@@ -340,6 +350,7 @@ export class BoardLog extends DurableObject {
       if (!list.length || t - list[list.length - 1].t >= SLOT * 0.8) {
         const p = await this.prices();
         if (p.mid != null) { list.push({ t: this.now(), p: +p.mid.toFixed(2) }); this.meta("pre", { close, list }); }
+        if (list.length === 1 || list.length === 4) await this.minutes().catch(() => {}); // save fresh price history ahead of the next window
       }
     }
     const now = this.now(), end = closeOf(now);
@@ -375,6 +386,21 @@ export class BoardLog extends DurableObject {
     return JSON.parse(a.body);
   }
 
+  // Finished 1-minute prices, oldest first: the newest Coinbase will give, joined to what was saved earlier. Throws if they end too long ago.
+  async minutes() {
+    const a = await history(this.env), t = this.now(), saved = this.meta("history") || [];
+    let got = [];
+    try { if (a.ok) got = JSON.parse(a.body).map((r) => [+r[0], +r[4]]).filter((r) => r[0] * 1000 + MIN <= t && r[1] > 0).sort((x, y) => x[0] - y[0]); } catch {}
+    if (a.plain) got.pop(); // its newest minute may have been unfinished when Coinbase stored the answer
+    let all = [...new Map(a.plain ? [...got, ...saved] : [...saved, ...got])].sort((x, y) => x[0] - y[0]);
+    for (let i = all.length - 1; i > 0; i--) if (all[i][0] - all[i - 1][0] > 180) { all = all.slice(i); break; } // nothing from before a hole
+    all = all.slice(-130);
+    if (got.length) this.meta("history", all);
+    const behind = all.length ? Math.floor(t / MIN) - 1 - all[all.length - 1][0] / 60 : Infinity;
+    if (behind > HISTORY_OLD) throw new Error("Coinbase history: " + (a.ok ? "too old" : a.err));
+    return { rows: all.map(([s, c]) => [s, 0, 0, 0, c]), behind };
+  }
+
   // The three exchanges. mid and last are the middle one of the three; null if fewer than two answered.
   async prices() {
     const names = ["coinbase", "kraken", "bitstamp"];
@@ -385,7 +411,7 @@ export class BoardLog extends DurableObject {
 
   // One look at every feed, worked out with the same math the page uses.
   async observe(close) {
-    const [p, candles, markets] = await Promise.all([this.prices(), this.need("candles", "Coinbase history"), this.need("markets", "Kalshi")]);
+    const [p, past, markets] = await Promise.all([this.prices(), this.minutes(), this.need("markets", "Kalshi")]);
     if (p.mid == null) throw new Error("fewer than two exchange prices");
     const market = openMarket(markets, this.now());
     if (market.close !== close) throw new Error("Kalshi's open window is not the current one");
@@ -401,12 +427,12 @@ export class BoardLog extends DurableObject {
       if (b != null) this.meta("basis", (list = [...list, { close, b }].slice(-BASIS_KEEP)));
     }
     const t = this.now(), secsLeft = (close - t) / 1000, basis = basisOf(list, t);
-    const minutes = minutesOf(candles, t), behind = minutes.length ? Math.floor(t / MIN) - 1 - minutes[minutes.length - 1][0] / 60 : null; // minutes missing from the end of the price history
+    const minutes = minutesOf(past.rows, t), behind = past.behind; // minutes missing from the end of the price history
     const sigma = sigmaRecent(minutes.map((r) => +r[4]), 60);
     const pUp = chanceUp({ spot: p.mid + basis.v, target: market.target, secsLeft, sigma });
     if (pUp == null) throw new Error("not enough price history");
     // the first version's answer to the same question, so the change can be judged on the same windows
-    const pOld = chanceUp({ spot: p.last ?? p.mid, target: market.target, secsLeft, sigma: sigmaFromSeries(hourOf(candles).map((r) => +r[4]), 60) });
+    const pOld = chanceUp({ spot: p.last ?? p.mid, target: market.target, secsLeft, sigma: sigmaFromSeries(hourOf(past.rows).map((r) => +r[4]), 60) });
     return { t, close, secsLeft, ticker: market.ticker, pUp, upAsk, downAsk, more: { spot: +p.mid.toFixed(2), ...p.each, target: market.target, basis: basis.v, basisN: basis.n,
       move: +(sigma * Math.sqrt(60)).toFixed(2), upSize: book.upSize, downSize: book.downSize, pOld: pOld == null ? null : +pOld.toFixed(4), behind } };
   }
@@ -463,7 +489,7 @@ async function handle(request, env) {
     const book = url.searchParams.get("book"), settle = url.searchParams.get("settle");
     if (book && TICKER.test(book)) routes.book = "book/" + book;
     if (settle && TICKER.test(settle)) routes.market = "market/" + settle;
-    const keys = Object.keys(routes), answers = await Promise.all(keys.map((k) => get(routes[k], env)));
+    const keys = Object.keys(routes), answers = await Promise.all(keys.map((k) => (k === "candles" ? history(env) : get(routes[k], env))));
     return json({ t: Date.now(), feeds: Object.fromEntries(keys.map((k, i) => [k, answers[i]])) });
   }
 

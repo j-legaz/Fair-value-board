@@ -1,0 +1,26 @@
+# Changelog
+
+Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
+
+## 2026-12-24: improvement loop, 3 rounds
+
+Question: can you make money betting on Kalshi's 15-minute Bitcoin markets? Paper only. Settled windows only: 130 of version 2, from Dec 22 8:45 PM to Dec 24 7:00 AM ET. Forecast ideas were fitted on 2025 and judged on 2026 (Bitstamp minute prices, 34,286 windows in 2026).
+
+### Round 1. ADOPTED: use slightly older price history instead of refusing to log
+- Weakness: since the Dec 23 morning update, 9 of 83 logged windows were on time (45 of 47 before), 8 were missed, and only 37 five-minute and 47 ten-minute looks were saved out of 83.
+- Cause: that update asks Coinbase for exact times. Those requests are often refused (HTTP 429), and the logger would not log without them.
+- Change: if the exact request is refused, ask the plain way, and join the answer to minutes already saved. Up to 15 minutes old is accepted. How old it was is saved with each window (`behind`), as before.
+- Evidence: over 67,981 past windows, history 5 minutes old adds 0.0006 to a forecast error of 0.225, and 15 minutes adds 0.0012. In a two-day replay with a similar share of refusals, on-time windows went from 18 of 184 to 192 of 192, and missed windows from 8 to 0.
+- The forecast math, the 3 cent rule and the scorecard are unchanged.
+
+### Round 2. UNPROVEN: a pull-back after a move
+- Idea: after a 45-minute move, the next window leans the other way, and the board ignores it.
+- Fitted on 2025, it cut the 2026 forecast error by 0.00024 (t = -3.0). All of that came from the first half of 2026 (-0.00047); the second half showed nothing (-0.00000, 16,910 windows).
+- On 113 settled Kalshi windows it helped slightly (-0.0015, t = -1.1), well within luck. Not installed.
+
+### Round 3. UNPROVEN: stretching the chances
+- Idea: the board is a little too sure. The 2025 correction (0.96) made 2026 worse at 2 and 5 minutes in. Not installed.
+
+Stopped: two rounds in a row with nothing to adopt.
+
+Also checked, not adopted: busy and quiet hours in the volatility (no gain on 2025 at 2 or 5 minutes in); mixing in Kalshi's price (130 windows, no clear gain).
