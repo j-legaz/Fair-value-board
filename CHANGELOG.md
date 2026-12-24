@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: calm vs. jumpy markets
+
+- New card under the thresholds: the average paper bet in calm and in jumpy markets, for any edge and for the 3 cent rule. A window is jumpy if Bitcoin's typical 1-minute move, saved with the window, is at least 0.06% of its price. Worked out in the page; no saved row, forecast or bet is changed, and the board bets by the same 3 cent rule in both.
+- The question: does the any edge rule do better in jumpy markets? The 0.06% line came from looking at past data and at the live windows so far, so those can't test it. The test is the windows closing from Dec 24, 4:00 PM ET on. The line and the start time stay as they are; moving either one starts a new test.
+- First reading of the older windows, 164 settled, any edge: calm +2.3 cents a bet (± 14.6, 37 bets), jumpy +10.4 (± 14.4, 40 bets). Both ranges include zero. Checked against a separate calculation.
+
 ## 2026-12-24: a line graph in the $1,000 card
 
 - The card now opens with a line graph of the balance after every settled window for five strategies: at least 3 cents (in use), any edge, at least 5 cents, always the favorite, and against 3 in a row. The bet size menu redraws it, and tapping, dragging or the arrow keys show the balances at an earlier time.
