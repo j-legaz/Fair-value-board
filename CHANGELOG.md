@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a threshold menu on the scorecard
+
+- New menu at the top of the scorecard with the same thresholds as the card below it. Picking one shows the bets, wins and profit the same windows would have had, and each window's bet in the list. A note says it is a what-if.
+- It opens at 3 cents every time. No saved row, forecast or bet is changed, the CSV keeps the real bets, and the board still bets by the 3 cent rule.
+
 ## 2026-12-24: a card for other thresholds
 
 - New card under the scorecard: paper profit if the board had asked for any edge, or at least 1, 2, 3, 4, 5, 7 or 10 cents. It is worked out in the page from what each window already saved. No saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.

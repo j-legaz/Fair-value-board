@@ -25,7 +25,21 @@ ok("sums match a hand count", t.length === 8 && is(0, "Any edge", "2 of 4", "−
 ok("the threshold in use matches the scorecard", is(3, "3¢ (now)", "1 of 2", "−4.0¢") && (await x.p.textContent("#sTotal")) === "−4.0¢" && (await x.p.textContent("#sWin")) === "1 of 2", JSON.stringify(t[3]));
 ok("only settled windows from this version count", /^From 5 settled windows\./.test(await x.p.textContent("#barNote")), await x.p.textContent("#barNote"));
 ok("no range for a few bets", t[0][3] === "−6.5¢too few", t[0][3]);
-await x.p.click("#verBtn"); ok("hidden for the first version's rows", !(await x.p.isVisible("#barCard"))); ok("no page errors", !x.errs.length, x.errs.join()); await x.p.close();
+// The menu on the scorecard: same sums, and the saved rows stay as they were.
+const card = () => x.p.evaluate(() => [["sN", "sBets", "sWin", "sTotal", "sPnl", "sBrier"].map((i) => document.getElementById(i).textContent), [...document.querySelectorAll("#logRows tr")].map((y) => [2, 4].map((k) => y.children[k].textContent).join(" "))]);
+const kept = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), first = await card();
+ok("the menu starts at the threshold in use", (await x.p.inputValue("#barPick")) === "3" && !(await x.p.isVisible("#whatIf")) && first[0].join() === "6,2,1 of 2,−4.0¢,−2.0¢," + first[0][5]);
+ok("the menu and the table offer the same thresholds", (await x.p.$$eval("#barPick option", (o) => o.map((y) => y.textContent).join())) === t.map((y) => y[0]).join());
+await x.p.selectOption("#barPick", "2"); let c = await card();
+ok("2¢ matches a hand count", c[0].join() === "6,3,2 of 3,+28.0¢,+9.3¢," + first[0][5], c[0].join());
+ok("each window shows that threshold's bet", c[1].join("|") === "Up 52¢ –|Up 52¢ +48¢|Pass no bet|Down 68¢ +32¢|Pass no bet|Up 52¢ −52¢", c[1].join("|"));
+ok("a what-if is labeled", /really bets by the 3¢ rule.*at 2¢/.test(await x.p.textContent("#whatIf")) && (await x.p.isVisible("#whatIf")));
+await x.p.selectOption("#barPick", "0"); c = await card(); ok("any edge matches a hand count", c[0].slice(1, 4).join() === "4,2 of 4,−26.0¢", c[0].join());
+await x.p.selectOption("#barPick", "10"); c = await card(); ok("a threshold with no settled bets", c[0].slice(1, 5).join() === "0,–,–,–" && c[1][1] === "Pass no bet", c[0].join());
+await x.p.evaluate(() => document.getElementById("copyCsv").click()); await x.p.waitForTimeout(60); ok("the CSV keeps the real bets", (await x.p.inputValue("#csvOut")).split("\n").filter((l) => /,up,52,/.test(l)).length === 3);
+ok("saved rows are untouched", (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === kept);
+await x.p.selectOption("#barPick", "3"); ok("going back restores the scorecard", JSON.stringify(await card()) === JSON.stringify(first)); await x.p.selectOption("#barPick", "2");
+await x.p.click("#verBtn"); ok("no menu for the first version's rows", !(await x.p.isVisible("#barPick")) && !(await x.p.isVisible("#whatIf"))); ok("hidden for the first version's rows", !(await x.p.isVisible("#barCard"))); ok("no page errors", !x.errs.length, x.errs.join()); await x.p.close();
 // 20 bets, half won: +48 and -52, average -2, spread 51.30, so the range is 1.96 x 51.30 / 4.472 = 22.5
 x = await open([...Array(20)].map((_, i) => row(i + 1, 0.60, 50, 51, "up", 52, i % 2 ? "up" : "down")), 320); t = await x.table();
 ok("range matches a hand count", t[3][3] === "−2.0¢± 22.5¢" && t[3][1] === "10 of 20", JSON.stringify(t[3]));
