@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: time frames in the $1,000 card
+
+- Buttons under the line graph: the last 6 hours, 1 day, 1 week, 30 days, or all of it, counted back from the newest settled window. It opens on all. Each time frame starts over at $1,000, so the graph, returns and worst drops cover only that stretch. A button stays off until the board has more history than it covers.
+- "Against 3 in a row" still looks at the windows just before the time frame to spot a run. No saved row, forecast or bet is changed.
+- First reading, 166 settled windows, $20 a bet, 3 cent rule: 6 hours +1.1% (1 bet), 1 day +16.0% (12 bets), all +28.6% (19 bets). One winning long shot made $182 of the day's $160, so without it the day would be a small loss. Checked against a separate calculation.
+
 ## 2026-12-24: rate of return in the $1,000 card
 
 - Each strategy under the line graph now shows its return beside its balance, and so does the table of all ten. It is how much the $1,000 has grown or shrunk since the start of the graph, after fees; it is not a yearly rate. It follows the point being looked at and both menus. No saved row, forecast or bet is changed.
