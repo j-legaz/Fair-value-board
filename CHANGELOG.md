@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a line graph in the $1,000 card
+
+- The card now opens with a line graph of the balance after every settled window for five strategies: at least 3 cents (in use), any edge, at least 5 cents, always the favorite, and against 3 in a row. The bet size menu redraws it, and tapping, dragging or the arrow keys show the balances at an earlier time.
+- The table of all ten strategies and their worst drops is folded away underneath. Live windows only. Same sums as before; no saved row, forecast or bet is changed.
+
 ## 2026-12-24: a $1,000 card
 
 - New card above the scorecard: what $1,000 would be now under each threshold, always buying the favorite, and betting against three windows in a row, with a menu for the bet size ($10 to $100, or 1 to 10% of the balance) and the worst drop from a high. Worked out in the page from what each window saved; no saved row, forecast or bet is changed.
