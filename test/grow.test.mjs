@@ -26,12 +26,16 @@ ok("other sizes and strategies are offered", (await x.p.$$("#sizePick option")).
 ok("the note counts settled windows", /^Replays the 5 settled windows/.test(await x.p.textContent("#growNote")));
 // The line graph under the same menu. Oldest first, 10% of the balance: 1000, up to 1093, down to 984, then no more bets.
 const legend = () => x.p.$$eval("#growLegend div", (d) => Object.fromEntries(d.map((y) => [y.children[1].textContent, y.children[2].textContent])));
+const rates = () => x.p.$$eval("#growLegend div", (d) => d.map((y) => y.children[1].textContent + " " + y.children[3].textContent + " " + y.children[3].className));
 let g = await legend(); ok("the graph ends where the table does", Object.keys(g).length === 5 && Object.entries(g).every(([k, v]) => t[k].includes(" " + v + " ")) && (await x.p.textContent("#growWhen")) === "Balance now", JSON.stringify(g));
 ok("one line per strategy, plus dots", (await x.p.$$("#growChart polyline")).length === 5 && (await x.p.$$("#growChart circle")).length === 5);
 await x.p.focus("#growChart"); for (let i = 0; i < 4; i++) await x.p.keyboard.press("ArrowLeft"); g = await legend();
 ok("stepping back shows the balance after the first window", g["Edge 3¢+ (now)"] === "$1,093" && /^Balance at /.test(await x.p.textContent("#growWhen")) && (await x.p.isVisible("#growNow")), JSON.stringify(g));
-await x.p.keyboard.press("ArrowLeft"); await x.p.keyboard.press("ArrowLeft"); g = await legend(); ok("the graph starts at $1,000", Object.values(g).every((v) => v === "$1,000"));
+ok("the return follows the point being looked at", (await rates())[0] === "Edge 3¢+ (now) +9.3% win", (await rates()).join());
+await x.p.keyboard.press("ArrowLeft"); await x.p.keyboard.press("ArrowLeft"); g = await legend(); ok("the graph starts at $1,000", Object.values(g).every((v) => v === "$1,000") && (await rates()).every((v) => / 0\.0% none$/.test(v)));
 await x.p.click("#growNow"); ok("back to now", (await legend())["Edge 3¢+ (now)"] === "$984" && !(await x.p.isVisible("#growNow")));
+// 1000 + 93.12 - 109.20 = 983.92, a return of -1.6%
+ok("the return matches a hand count, in the graph and the table", (await rates())[0] === "Edge 3¢+ (now) −1.6% loss" && (await x.p.$$eval("#growRows tr", (e) => e.map((y) => y.children[1].textContent)))[3] === "$984−$16 (−1.6%)", (await rates()).join() + (await x.p.$$eval("#growRows tr", (e) => e.map((y) => y.children[1].textContent).join())));
 const box = await (await x.p.$("#growChart")).boundingBox(); await x.p.mouse.move(box.x + 47, box.y + 60); ok("pointing at the left edge shows the start", (await legend())["Edge 3¢+ (now)"] === "$1,000"); await x.p.mouse.move(box.x + 47, box.y - 200); ok("moving away goes back to now", (await legend())["Edge 3¢+ (now)"] === "$984");
 await x.p.selectOption("#sizePick", "f100"); ok("the menu redraws the graph", (await legend())["Edge 3¢+ (now)"] === "$993"); await x.p.selectOption("#sizePick", "p10"); t = await x.table();
 await x.p.selectOption("#barPick", "0"); ok("the scorecard's menu does not change it", JSON.stringify(await x.table()) === JSON.stringify(t));

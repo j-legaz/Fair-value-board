@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: rate of return in the $1,000 card
+
+- Each strategy under the line graph now shows its return beside its balance, and so does the table of all ten. It is how much the $1,000 has grown or shrunk since the start of the graph, after fees; it is not a yearly rate. It follows the point being looked at and both menus. No saved row, forecast or bet is changed.
+- First reading, 164 settled windows, $20 a bet: any edge +42.1%, the 3 cent rule +28.6%, always the favorite +3.4%. Under two days of windows, and two winning long shots made $318 of the any edge rule's $421. Checked against a separate calculation.
+
 ## 2026-12-24: a market menu on the thresholds card
 
 - New menu at the top of "Profit at other thresholds": both markets, jumpy only, or calm only. It opens on both markets and changes only that card. The $1,000 card's "Every market" now also reads "Both markets". Same dividing line; no saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.
