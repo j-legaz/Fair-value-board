@@ -44,4 +44,14 @@ await x.p.click("#verBtn"); ok("no menu for the first version's rows", !(await x
 x = await open([...Array(20)].map((_, i) => row(i + 1, 0.60, 50, 51, "up", 52, i % 2 ? "up" : "down")), 320); t = await x.table();
 ok("range matches a hand count", t[3][3] === "−2.0¢± 22.5¢" && t[3][1] === "10 of 20", JSON.stringify(t[3]));
 ok("fits a small phone", await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#barCard table").scrollWidth <= document.querySelector("#barCard").clientWidth - 31));
+await x.p.close();
+// The market menu. Jumpy is a move of 0.06% or more: $54 at $90,000.
+x = await open([row(1, 0.60, 50, 51, "up", 52, "up", { move: 54 }), row(2, 0.55, 52, 49, null, null, "down", { move: 80 }), row(3, 0.30, 35, 66, null, null, "down", { move: 53.9 }), row(5, 0.56, 50, 51, "up", 52, "down"), row(6, 0.60, 50, 51, "up", 52, "up", { move: null })]);
+t = await x.table(); const every = JSON.stringify(t), score = () => x.p.$$eval("#sBets, #sWin, #sTotal", (e) => e.map((y) => y.textContent).join()), was = await score(), saved = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), note = () => x.p.textContent("#barNote");
+ok("the market menu opens on both markets", (await x.p.inputValue("#barMood")) === "all" && is(0, "Any edge", "3 of 5", "+22.0¢") && /^From 5 settled windows\. .*fee\.$/.test(await note()), every);
+await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("jumpy only matches a hand count", is(0, "Any edge", "1 of 2", "−6.0¢") && is(2, "2¢", "1 of 1", "+48.0¢") && is(3, "3¢ (now)", "1 of 1", "+48.0¢") && /^From 2 settled jumpy windows\./.test(await note()), JSON.stringify(t));
+await x.p.selectOption("#barMood", "calm"); t = await x.table(); ok("calm only matches a hand count", is(0, "Any edge", "1 of 2", "−20.0¢") && is(2, "2¢", "1 of 2", "−20.0¢") && is(3, "3¢ (now)", "0 of 1", "−52.0¢") && is(5, "5¢", "no bets", "–") && /^From 2 settled calm windows\./.test(await note()), JSON.stringify(t));
+ok("the scorecard, the $1,000 card and saved rows don't change with it", (await score()) === was && (await x.p.inputValue("#moodPick")) === "all" && (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === saved);
+await x.p.selectOption("#barMood", "all"); ok("going back restores both markets", JSON.stringify(await x.table()) === every); ok("no page errors with the market menu", !x.errs.length, x.errs.join()); await x.p.close();
+x = await open([row(1, 0.60, 50, 51, "up", 52, "up")], 320); await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("the menu stays when a market has no windows yet", (await x.p.isVisible("#barMood")) && t.every((r) => r[1] === "no bets") && /^From 0 settled jumpy windows\./.test(await note()));
 await x.p.close(); x = await open([]); ok("hidden until a window settles", !(await x.p.isVisible("#barCard"))); finish();

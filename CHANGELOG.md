@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a market menu on the thresholds card
+
+- New menu at the top of "Profit at other thresholds": both markets, jumpy only, or calm only. It opens on both markets and changes only that card. The $1,000 card's "Every market" now also reads "Both markets". Same dividing line; no saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.
+- First reading, 164 settled windows. Any edge: jumpy +10.4 cents a bet (40 bets), calm +2.3 (37). 1 cent or more: jumpy +16.8 (25), calm -3.4 (24). Every range that can be shown includes zero, and splitting eight thresholds by market makes a lucky row more likely. All 24 rows were matched to a separate calculation.
+
 ## 2026-12-24: a market menu in the $1,000 card
 
 - New menu beside the bet size: every market, jumpy only, or calm only. It redraws the graph and the table as if each strategy had sat out the other kind of window. It opens on every market. The dividing line is the one set for the calm vs. jumpy card.
