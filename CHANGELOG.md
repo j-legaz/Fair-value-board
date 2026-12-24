@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a $1,000 card
+
+- New card above the scorecard: what $1,000 would be now under each threshold, always buying the favorite, and betting against three windows in a row, with a menu for the bet size ($10 to $100, or 1 to 10% of the balance) and the worst drop from a high. Worked out in the page from what each window saved; no saved row, forecast or bet is changed.
+- Each settled window is replayed in order. It buys whole contracts at the saved price, never more than were on offer, with Kalshi's fee on the whole order. All 80 results were matched to a separate calculation.
+- First reading, 135 settled windows, $20 a bet: the 3 cent rule is at $1,281 after 16 bets. Without its two winning long shots (10.3 and 13 cents a contract) it would be at $963. Too few bets to favor any strategy or size.
+
 ## 2026-12-24: a threshold menu on the scorecard
 
 - New menu at the top of the scorecard with the same thresholds as the card below it. Picking one shows the bets, wins and profit the same windows would have had, and each window's bet in the list. A note says it is a what-if.
