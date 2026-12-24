@@ -40,4 +40,14 @@ await x.p.evaluate(() => document.getElementById("simOff").click()); ok("no page
 x = await open([row(6, 0.5, 50, 51, null, null, "down"), row(4, 0.5, 50, 51, null, null, "down"), row(3, 0.5, 50, 51, null, null, "down"), row(2, 0.5, 50, 51, null, null, "up")], 320); t = await x.table();
 ok("a gap breaks a run of three", t["Against 3 in a row"] === "0 bets $1,000 $0", t["Against 3 in a row"]);
 ok("fits a small phone", await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#growCard table").scrollWidth <= document.querySelector("#growCard").clientWidth - 31)); await x.p.close();
+// The market menu. Jumpy is a move of 0.06% or more: $54 at $90,000. At $100 a bet a win is +93.12 and a loss -99.88, as above.
+const down = (i) => row(i, 0.50, 50, 51, null, null, "down");
+x = await open([down(9), down(8), down(7), row(6, 0.50, 50, 51, null, null, "up", { move: 54 }), row(4, 0.60, 50, 51, "up", 52, "up", { move: 60 }), row(3, 0.60, 50, 51, "up", 52, "down", { move: 53.9 }), row(2, 0.60, 50, 51, "up", 52, "up", { move: null })]);
+await x.p.selectOption("#sizePick", "f100"); t = await x.table(); const every = JSON.stringify(t), real = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), note = () => x.p.textContent("#growNote");
+ok("opens on every market", (await x.p.inputValue("#moodPick")) === "all" && t["Edge 3¢+ (now)"] === "3 bets $1,086 −$100" && !/only in the/.test(await note()), every);
+await x.p.selectOption("#moodPick", "jumpy"); t = await x.table(); ok("jumpy only matches a hand count", t["Edge 3¢+ (now)"] === "1 bet $1,093 $0" && /bets only in the 2 jumpy ones/.test(await note()), JSON.stringify(t));
+ok("a run of three still counts windows it sat out", t["Against 3 in a row"] === "1 bet $1,093 $0", t["Against 3 in a row"]);
+ok("the graph follows the market menu", (await legend())["Edge 3¢+ (now)"] === "$1,093" && /only in jumpy markets/.test(await x.p.getAttribute("#growChart", "aria-label")));
+await x.p.selectOption("#moodPick", "calm"); t = await x.table(); ok("calm only matches a hand count", t["Edge 3¢+ (now)"] === "1 bet $900 −$100" && t["Against 3 in a row"] === "0 bets $1,000 $0" && /bets only in the 4 calm ones/.test(await note()), JSON.stringify(t));
+await x.p.selectOption("#moodPick", "all"); ok("going back restores every market, and saved rows are untouched", JSON.stringify(await x.table()) === every && (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === real); ok("no page errors with the market menu", !x.errs.length, x.errs.join()); await x.p.close();
 x = await open([]); ok("hidden until a window settles", !(await x.p.isVisible("#growCard"))); finish();

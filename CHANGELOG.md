@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a market menu in the $1,000 card
+
+- New menu beside the bet size: every market, jumpy only, or calm only. It redraws the graph and the table as if each strategy had sat out the other kind of window. It opens on every market. The dividing line is the one set for the calm vs. jumpy card.
+- No saved row, forecast or bet is changed, and the board still bets by the 3 cent rule in every market. The older windows gave us the idea, so this view is not the test; the calm vs. jumpy card has that.
+- First reading, 164 settled windows, $20 a bet, any edge: every market $1,421 (77 bets), jumpy only $1,401 (40), calm only $1,020 (37). Two winning long shots made $318 of it, both in jumpy windows. Checked against a separate calculation.
+
 ## 2026-12-24: calm vs. jumpy markets
 
 - New card under the thresholds: the average paper bet in calm and in jumpy markets, for any edge and for the 3 cent rule. A window is jumpy if Bitcoin's typical 1-minute move, saved with the window, is at least 0.06% of its price. Worked out in the page; no saved row, forecast or bet is changed, and the board bets by the same 3 cent rule in both.
