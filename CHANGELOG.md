@@ -2,6 +2,13 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-24: a card for other thresholds
+
+- New card under the scorecard: paper profit if the board had asked for any edge, or at least 1, 2, 3, 4, 5, 7 or 10 cents. It is worked out in the page from what each window already saved. No saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.
+- The 3 cent row uses the bets really logged, so it always matches the scorecard. Recomputing it from the saved chances and prices gives the same 15 bets.
+- First reading, 134 settled windows (Dec 22 8:45 PM to Dec 24 8:00 AM ET): every threshold with bets is ahead, from +6.1 to +27.5 cents a bet, on 2 to 63 bets. Every range that can be shown includes zero, so nothing here favors one threshold.
+- The rows overlap, so the best-looking one is not a result. Changing the 3 cent rule would need its own test on later windows.
+
 ## 2026-12-24: improvement loop, 3 rounds
 
 Question: can you make money betting on Kalshi's 15-minute Bitcoin markets? Paper only. Settled windows only: 130 of version 2, from Dec 22 8:45 PM to Dec 24 7:00 AM ET. Forecast ideas were fitted on 2025 and judged on 2026 (Bitstamp minute prices, 34,286 windows in 2026).
