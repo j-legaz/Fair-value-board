@@ -2,6 +2,14 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-26: a look at 7 minutes, and the favorite at 2 vs. 7 minutes
+
+- The logger now also saves prices, Bitcoin and the forecast 7 minutes in, beside the 5 and 10 minute looks. It adds to new windows only, places no paper bet or offer, and changes no older row, forecast or price. The board still bets by the 3 cent rule, 2 minutes in.
+- New card, "The favorite: 2 vs. 7 minutes in": one contract on whichever side costs more, bought at each minute, on the same windows, after Kalshi's fee. Windows without a favorite at either minute, or with no room to win after the fee, are left out of both.
+- The test, fixed before the first 7-minute price was saved: judged once, at 3,000 windows. Buying at 7 minutes passes only if its average is above zero by more than its 95% range. Changing the minute, the rule or the goal starts a new test.
+- Why 7: in 6,245 older windows (Jun 27 to Sep 3, 2026) it was the best of 14 minutes tried: -0.2 cents a bet (+/- 1.0), against -2.2 (+/- 1.2) at 2 minutes. It lost 1.2 in the first half and made 0.8 in the second, so it is not an edge, and picking the best of 14 flatters it.
+- The CSV has seven new columns at the end; the old ones have not moved.
+
 ## 2026-12-26: always the favorite on the scorecard and the thresholds card
 
 - "Always the favorite" is now a choice in the scorecard's menu and the last row of "Profit at other thresholds". It buys whichever side costs more and ignores the edge, with the same one-contract bets, saved prices and fees as the other rows. The $1,000 card already had it, and all three cards now use the same rule in the code. The scorecard's menu label now reads "Least edge, or the favorite". It is a what-if: no saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.
