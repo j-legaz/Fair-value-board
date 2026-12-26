@@ -21,7 +21,9 @@ const rows = [
 ];
 let x = await open(rows), t = await x.table();
 const is = (i, ...want) => want.every((w, k) => t[i][k] === w);
-ok("sums match a hand count", t.length === 8 && is(0, "Any edge", "2 of 4", "−26.0¢") && is(1, "1¢", "2 of 4", "−26.0¢") && is(2, "2¢", "2 of 3", "+28.0¢") && is(4, "4¢", "1 of 2", "−4.0¢") && is(5, "5¢", "1 of 1", "+48.0¢") && is(6, "7¢", "1 of 1", "+48.0¢") && is(7, "10¢", "no bets", "–"), JSON.stringify(t));
+ok("sums match a hand count", t.length === 9 && is(0, "Any edge", "2 of 4", "−26.0¢") && is(1, "1¢", "2 of 4", "−26.0¢") && is(2, "2¢", "2 of 3", "+28.0¢") && is(4, "4¢", "1 of 2", "−4.0¢") && is(5, "5¢", "1 of 1", "+48.0¢") && is(6, "7¢", "1 of 1", "+48.0¢") && is(7, "10¢", "no bets", "–"), JSON.stringify(t));
+// The favorite costs 53, 54, 68, 53 and 53 with the fee: Down lost, Up lost, Down won, Down lost, Down won. -53 -54 +32 -53 +47 = -81.
+ok("the favorite matches a hand count", is(8, "Always the favorite", "2 of 5", "−81.0¢") && /^−16\.2¢/.test(t[8][3]), JSON.stringify(t[8]));
 ok("the threshold in use matches the scorecard", is(3, "3¢ (now)", "1 of 2", "−4.0¢") && (await x.p.textContent("#sTotal")) === "−4.0¢" && (await x.p.textContent("#sWin")) === "1 of 2", JSON.stringify(t[3]));
 ok("only settled windows from this version count", /^From 5 settled windows\./.test(await x.p.textContent("#barNote")), await x.p.textContent("#barNote"));
 ok("no range for a few bets", t[0][3] === "−6.5¢too few", t[0][3]);
@@ -36,6 +38,10 @@ ok("each window shows that threshold's bet", c[1].join("|") === "Up 52¢ –|Up 
 ok("a what-if is labeled", /really bets by the 3¢ rule.*at 2¢/.test(await x.p.textContent("#whatIf")) && (await x.p.isVisible("#whatIf")));
 await x.p.selectOption("#barPick", "0"); c = await card(); ok("any edge matches a hand count", c[0].slice(1, 4).join() === "4,2 of 4,−26.0¢", c[0].join());
 await x.p.selectOption("#barPick", "10"); c = await card(); ok("a threshold with no settled bets", c[0].slice(1, 5).join() === "0,–,–,–" && c[1][1] === "Pass no bet", c[0].join());
+await x.p.selectOption("#barPick", "fav"); c = await card();
+ok("the favorite on the scorecard matches a hand count", c[0].join() === "6,5,2 of 5,−81.0¢,−16.2¢," + first[0][5] && c[1].join("|") === "Down 53¢ –|Down 53¢ −53¢|Up 54¢ −54¢|Down 68¢ +32¢|Down 53¢ −53¢|Down 53¢ +47¢", JSON.stringify(c));
+ok("the favorite is labeled as a what-if", /really bets by the 3¢ rule.*always buying the favorite/.test(await x.p.textContent("#whatIf")) && (await x.p.isVisible("#whatIf")));
+ok("the favorite on both cards matches the $1,000 card's bets", (await x.p.$$eval("#growRows tr", (e) => e.map((y) => y.children[0].textContent).find((y) => /favorite/.test(y)))) === "Always the favorite5 bets");
 await x.p.evaluate(() => document.getElementById("copyCsv").click()); await x.p.waitForTimeout(60); ok("the CSV keeps the real bets", (await x.p.inputValue("#csvOut")).split("\n").filter((l) => /,up,52,/.test(l)).length === 3);
 ok("saved rows are untouched", (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === kept);
 await x.p.selectOption("#barPick", "3"); ok("going back restores the scorecard", JSON.stringify(await card()) === JSON.stringify(first)); await x.p.selectOption("#barPick", "2");
@@ -45,13 +51,19 @@ x = await open([...Array(20)].map((_, i) => row(i + 1, 0.60, 50, 51, "up", 52, i
 ok("range matches a hand count", t[3][3] === "−2.0¢± 22.5¢" && t[3][1] === "10 of 20", JSON.stringify(t[3]));
 ok("fits a small phone", await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#barCard table").scrollWidth <= document.querySelector("#barCard").clientWidth - 31));
 await x.p.close();
+x = await open([...Array(130)].map((_, i) => row(i + 1, 0.60, 50, 51, "up", 52, i % 3 ? "up" : "down")), 320);
+ok("fits a small phone with over 100 bets", (await x.table())[8][1] === "44 of 130" && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#barCard table").scrollWidth <= document.querySelector("#barCard").clientWidth - 31)); await x.p.close();
 // The market menu. Jumpy is a move of 0.06% or more: $54 at $90,000.
 x = await open([row(1, 0.60, 50, 51, "up", 52, "up", { move: 54 }), row(2, 0.55, 52, 49, null, null, "down", { move: 80 }), row(3, 0.30, 35, 66, null, null, "down", { move: 53.9 }), row(5, 0.56, 50, 51, "up", 52, "down"), row(6, 0.60, 50, 51, "up", 52, "up", { move: null })]);
 t = await x.table(); const every = JSON.stringify(t), score = () => x.p.$$eval("#sBets, #sWin, #sTotal", (e) => e.map((y) => y.textContent).join()), was = await score(), saved = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), note = () => x.p.textContent("#barNote");
 ok("the market menu opens on both markets", (await x.p.inputValue("#barMood")) === "all" && is(0, "Any edge", "3 of 5", "+22.0¢") && /^From 5 settled windows\. .*fee\.$/.test(await note()), every);
 await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("jumpy only matches a hand count", is(0, "Any edge", "1 of 2", "−6.0¢") && is(2, "2¢", "1 of 1", "+48.0¢") && is(3, "3¢ (now)", "1 of 1", "+48.0¢") && /^From 2 settled jumpy windows\./.test(await note()), JSON.stringify(t));
-await x.p.selectOption("#barMood", "calm"); t = await x.table(); ok("calm only matches a hand count", is(0, "Any edge", "1 of 2", "−20.0¢") && is(2, "2¢", "1 of 2", "−20.0¢") && is(3, "3¢ (now)", "0 of 1", "−52.0¢") && is(5, "5¢", "no bets", "–") && /^From 2 settled calm windows\./.test(await note()), JSON.stringify(t));
+await x.p.selectOption("#barMood", "calm"); t = await x.table(); ok("calm only matches a hand count", is(0, "Any edge", "1 of 2", "−20.0¢") && is(2, "2¢", "1 of 2", "−20.0¢") && is(3, "3¢ (now)", "0 of 1", "−52.0¢") && is(5, "5¢", "no bets", "–") && is(8, "Always the favorite", "2 of 2", "+79.0¢") && /^From 2 settled calm windows\./.test(await note()), JSON.stringify(t));
 ok("the scorecard, the $1,000 card and saved rows don't change with it", (await score()) === was && (await x.p.inputValue("#moodPick")) === "all" && (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === saved);
 await x.p.selectOption("#barMood", "all"); ok("going back restores both markets", JSON.stringify(await x.table()) === every); ok("no page errors with the market menu", !x.errs.length, x.errs.join()); await x.p.close();
-x = await open([row(1, 0.60, 50, 51, "up", 52, "up")], 320); await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("the menu stays when a market has no windows yet", (await x.p.isVisible("#barMood")) && t.every((r) => r[1] === "no bets") && /^From 0 settled jumpy windows\./.test(await note()));
-await x.p.close(); x = await open([]); ok("hidden until a window settles", !(await x.p.isVisible("#barCard"))); finish();
+x = await open([row(1, 0.60, 50, 51, "up", 52, "up")], 320); await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("the menu stays when a market has no windows yet", (await x.p.isVisible("#barMood")) && t.length === 9 && t.every((r) => r[1] === "no bets") && /^From 0 settled jumpy windows\./.test(await note()));
+await x.p.close();
+// Two sides at the same price: there is no favorite, so no bet. A price that can't be bought is no bet either.
+x = await open([row(1, 0.5, 50.5, 50.5, null, null, "up"), row(2, 0.99, 100, 1, null, null, "up"), row(3, 0.9, 93.6, 6.5, null, null, "up")]); t = await x.table();
+ok("no favorite, no bet", is(8, "Always the favorite", "1 of 1", "+5.4¢") && !x.errs.length, JSON.stringify([t[8], x.errs])); await x.p.close();
+x = await open([]); ok("hidden until a window settles", !(await x.p.isVisible("#barCard"))); finish();

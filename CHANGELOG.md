@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-26: always the favorite on the scorecard and the thresholds card
+
+- "Always the favorite" is now a choice in the scorecard's menu and the last row of "Profit at other thresholds". It buys whichever side costs more and ignores the edge, with the same one-contract bets, saved prices and fees as the other rows. The $1,000 card already had it, and all three cards now use the same rule in the code. The scorecard's menu label now reads "Least edge, or the favorite". It is a what-if: no saved row, forecast or bet is changed, and the board still bets by the 3 cent rule.
+- On the smallest phones, the "Won" column can now wrap, so counts over 100 stay inside the card.
+- First reading, 327 settled windows through Dec 26, 8:15 AM ET. Always the favorite: 226 won, +2.8 cents a bet (+/- 5.0). Any edge: 80 of 145, +0.1 (+/- 7.3). The 3 cent rule: 26 of 43, -0.5 (+/- 12.6). Every range includes zero, and in 6,293 older windows the favorite lost 1.9 cents a bet (+/- 1.2). All 27 rows, three markets by nine rules, were matched to a separate calculation.
+
 ## 2026-12-24: time frames in the $1,000 card
 
 - Buttons under the line graph: the last 6 hours, 1 day, 1 week, 30 days, or all of it, counted back from the newest settled window. It opens on all. Each time frame starts over at $1,000, so the graph, returns and worst drops cover only that stretch. A button stays off until the board has more history than it covers.
