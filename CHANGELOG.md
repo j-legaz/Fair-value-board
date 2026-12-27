@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-27: a 12 hour time frame in the $1,000 card
+
+- New 12H button between 6H and 1D, working like the others: counted back from the newest settled window, starting over at $1,000. No saved row, forecast or bet is changed.
+- Checked on the 48 windows from Dec 27, 1:00 AM to 1:00 PM ET, $20 a bet: 3 cent rule $931, any edge $827, 5 cents $967, always the favorite $1,089, against 3 in a row $985. All five match a separate calculation. That is half a day of windows, so it says little about any strategy.
+
 ## 2026-12-27: the 55 cent test starts sooner
 
 - "Near coin flips: the favorite at 55¢ or less" now counts windows opening from Dec 27, 2026, 3:00 PM ET, instead of Dec 28, 12:00 AM ET. John asked for it. The change was made before 3:00 PM ET, so no window it counts had opened, and nothing had been counted under the old start. This replaces the start given in the entry below.
