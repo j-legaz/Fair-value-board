@@ -1,6 +1,6 @@
 // The near coin flips card: the favorite, only at 55¢ or less, from a fixed start, judged on its first 500 bets. Checked against sums done by hand.
 import { load, ok, finish, browser } from "./lib.mjs";
-const W = await load("PAGE"), b = await browser(), M = 9e5, FROM = Date.parse("2026-12-28T05:00:00Z"), ADD = FROM + 1500 * M;      // the first window that counts opens at FROM
+const W = await load("PAGE"), b = await browser(), M = 9e5, FROM = Date.parse("2026-12-27T20:00:00Z"), ADD = FROM + 1500 * M;      // the first window that counts opens at FROM
 // i: how many windows after the start this one opens. i = 0 is the first that counts, -1 the last that doesn't.
 const row = (i, upAsk, downAsk, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: FROM + (i + 1) * M, loggedAt: FROM + i * M + 12e4, pUp: 0.5, upAsk, downAsk, pick: null, cost: null, edge: null, result, pnl: null, source: "cloud", ver: 2, spot: 90000, target: 90000, basis: 0, basisN: 0, move: 20, ...more });
 async function open(rows, { width = 390, now = ADD } = {}) {
@@ -18,9 +18,9 @@ let x = await open([row(0, 52, 49, "up"), row(3, 55, 46, "down"), row(4, 48, 53,
   row(5, 52, null, "up"), row(6, null, null, "up"),      // a price is missing
   row(7, 52, 49, null)]);                   // not settled yet
 ok("sums match a hand count", (await x.nums()) === "66.7%2 of 3 | 55.3% | +34.0¢ | +11.3¢too few for a ±", await x.nums());
-ok("says how far along it is", (await x.note()) === "3 of 500 bets settled, in windows opening from Dec 28, 12:00 AM.", await x.note()); ok("no page errors", !x.errs.length, x.errs.join()); await x.p.close();
+ok("says how far along it is", (await x.note()) === "3 of 500 bets settled, in windows opening from Dec 27, 3:00 PM.", await x.note()); ok("no page errors", !x.errs.length, x.errs.join()); await x.p.close();
 // before the start, and after it with nothing settled
-x = await open([row(-1, 52, 49, "up"), row(-2, 52, 49, "up")], { now: FROM - 6e5 }); ok("before the start it counts nothing", (await x.note()) === "Starts from zero with the window opening Dec 28, 12:00 AM." && (await x.nums()) === "– | – | – | –", (await x.note()) + (await x.nums())); await x.p.close();
+x = await open([row(-1, 52, 49, "up"), row(-2, 52, 49, "up")], { now: FROM - 6e5 }); ok("before the start it counts nothing", (await x.note()) === "Starts from zero with the window opening Dec 27, 3:00 PM." && (await x.nums()) === "– | – | – | –", (await x.note()) + (await x.nums())); await x.p.close();
 x = await open([row(-1, 52, 49, "up"), row(0, 60, 41, "up"), row(1, 52, 49, null)], { now: FROM + 2 * M }); ok("then waits for its first bet", /^Waiting for the first bet to settle/.test(await x.note()) && (await x.nums()) === "– | – | – | –", await x.note()); await x.p.close();
 // 20 bets, half won: +46 or -54, average -4, range 1.96 * 51.30 / sqrt(20) = 22.5
 x = await open([...Array(20)].map((_, i) => row(i, 52, 49, i % 2 ? "up" : "down")), { width: 320 }); ok("the range matches a hand count", (await x.nums()) === "50.0%10 of 20 | 54.0% | −80.0¢ | −4.0¢± 22.5¢", await x.nums());

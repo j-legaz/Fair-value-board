@@ -2,6 +2,11 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-27: the 55 cent test starts sooner
+
+- "Near coin flips: the favorite at 55¢ or less" now counts windows opening from Dec 27, 2026, 3:00 PM ET, instead of Dec 28, 12:00 AM ET. John asked for it. The change was made before 3:00 PM ET, so no window it counts had opened, and nothing had been counted under the old start. This replaces the start given in the entry below.
+- The 55 cent limit, the 500 bets and the passing rule are the same. The start does not move again; a later change would be a new test.
+
 ## 2026-12-27: a test of the favorite at 55 cents or less
 
 - New card, "Near coin flips: the favorite at 55¢ or less". The bet: 2 minutes in, if the side that costs more is 55 cents or less, one contract of it at the saved price, after Kalshi's fee. It is a what-if on windows the board already saves. Nothing new is logged, no saved row is changed, and the board still bets by the 3 cent rule.
