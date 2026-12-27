@@ -2,6 +2,13 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-27: a test of the favorite at 55 cents or less
+
+- New card, "Near coin flips: the favorite at 55¢ or less". The bet: 2 minutes in, if the side that costs more is 55 cents or less, one contract of it at the saved price, after Kalshi's fee. It is a what-if on windows the board already saves. Nothing new is logged, no saved row is changed, and the board still bets by the 3 cent rule.
+- The test, fixed before any window it counts had opened: windows opening from Dec 28, 2026, 12:00 AM ET. The first 500 settled bets are judged once, and later ones never count. It passes only if the average is above zero by more than its 95% range. Changing the price, the start or the goal starts a new test. At about 21 bets a day it needs around 24 days.
+- Why this one: through Dec 27, 1:00 PM ET, these bets won 66 of 96, +13.6 cents a bet (+/- 9.3), and made $13.04 of the favorite's $13.78. The pattern was spotted on Dec 26 and held on the next 26 bets (19 won). It was picked from many cuts of the same data, which flatters it. In 1,734 older bets of this kind (Jun 15 to Sep 3, 2026) the favorite won 52.1% and lost 2.9 cents a bet, so it is not an edge.
+- Checked by pointing the card at the 442 windows already saved: 66 of 96 and +1304.0 cents, the same as a separate calculation.
+
 ## 2026-12-26: a look at 7 minutes, and the favorite at 2 vs. 7 minutes
 
 - The logger now also saves prices, Bitcoin and the forecast 7 minutes in, beside the 5 and 10 minute looks. It adds to new windows only, places no paper bet or offer, and changes no older row, forecast or price. The board still bets by the 3 cent rule, 2 minutes in.
