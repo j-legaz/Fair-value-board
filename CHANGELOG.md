@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: Market menu on the scorecard
+
+John asked for it. The same menu as on the $1,000 and thresholds cards: both markets, jumpy only or calm only, working together with the scorecard's strategy menu. Windows, bets, wins, profit, forecast error and the list of windows all follow it, and a note says so. It opens on both markets every time; the CSV keeps every window. No saved row, forecast, bet or test changes, and "Calm vs. jumpy markets" stays the fair test.
+
 ## 2026-12-28: a 56-day trial for the indicator study's three shadows
 
 John said yes to it at 4:09 PM his time (3:09 PM ET), 24 minutes after they started and a week before their first check. "Big early move", "Early move against the hour" and "Fade the last hour" get eight weekly checks instead of four before "no proof" retires them. They can still be promoted, or retired as losers, at any check. In a replay of last summer, 28 days would have confirmed the first two in 22 and 26% of tries; 56 days, 47 and 51%.
