@@ -492,6 +492,13 @@ function leadReport(rows) {
   return pairs;
 }
 
+// Every saved window as one short line, for studies. Empty where a number is missing.
+const CSV_ROW = ["close", "ver", "result", "target", "final", "loggedAt", "spot", "move", "moveNew", "pUp", "pNew", "upAsk", "downAsk", "upSize", "downSize"], CSV_LOOK = ["spot", "pUp", "pNew", "upAsk", "downAsk"];
+function csvOf(rows) {
+  const cell = (v) => (v == null || typeof v === "object" ? "" : String(v).replace(/[,\n\r]/g, " "));
+  return [[...CSV_ROW, ...LOOKS.flatMap((s) => CSV_LOOK.map((k) => k + s))].join(","), ...rows.map((r) => [...CSV_ROW.map((k) => cell(r[k])), ...LOOKS.flatMap((s) => { const l = (r.looks || []).find((x) => x.s === s) || {}; return CSV_LOOK.map((k) => cell(l[k])); })].join(","))].join("\n") + "\n";
+}
+
 export class BoardLog extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -622,6 +629,8 @@ export class BoardLog extends DurableObject {
     for (const s of LEAD_AT) if (start + s * 1000 > now) return start + s * 1000;
     return start + WINDOW + LEAD_AT[0] * 1000;
   }
+  // since: only windows that close after this time, in ms. Read straight from storage, so it isn't limited to what the page keeps.
+  async csv(since) { return csvOf(this.sql.exec("SELECT data FROM rows WHERE close > ? ORDER BY close", since).toArray().map((r) => JSON.parse(r.data))); }
   async lead() {
     await this.wake();
     let rows = []; try { rows = this.sql.exec("SELECT t, data FROM lead ORDER BY t").toArray().map((r) => ({ t: r.t, ...JSON.parse(r.data) })); } catch {}
@@ -898,6 +907,14 @@ async function handle(request, env) {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     const last = parseInt(url.searchParams.get("last"), 10);
     try { return json(await logger(env).tournament(last > 0 ? Math.min(last, 700) : 0)); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  // Every window as one short line. ?since=1798464600000 gives only the ones that closed after that time.
+  if (path === "/rows.csv") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    const since = parseInt(url.searchParams.get("since"), 10);
+    try { return new Response(await logger(env).csv(Number.isFinite(since) ? since : 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 

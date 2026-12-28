@@ -6,6 +6,8 @@ Dated entries only. Nothing here or in the log is edited after the fact; a mista
 
 John's indicator study asks which exchange leads and by how many seconds. No public archive keeps Kalshi and the exchanges by the second, so the board now measures it: twice a window (7:20 and 10:40 in) it reads the last 2.5 minutes of trades on Coinbase, Binance, Kraken, Bitstamp and Kalshi, lines them up second by second, and saves how well each pair matches at every delay from 10 seconds before to 10 after. Results at `/lead`. It stops after 1,000 readings, about 5 days. It is only a measurement: saved in its own table, nothing bets on it, visitors can't fetch the trade lists, and a test checks that every saved row and pick is the same with and without it.
 
+Also new: `/rows.csv` lists every saved window as one short line (`?since=` a closing time in ms), so a study can read a month of windows without the full log. Read only.
+
 ## 2026-12-28: three shadows from the indicator study
 
 64 signals were tested on up to 8,729 past Kalshi windows and two years of prices (`research/signal-study`). Three new shadows, written down before their first window, next to the 12 already running, which keep their start times and records:
