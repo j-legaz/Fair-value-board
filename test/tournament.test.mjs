@@ -75,7 +75,8 @@ const srv = http.createServer((q, r) => { const u = new URL(q.url, "http://x"), 
   const cl2 = +pth.split("KXBTC15M-T")[1]; J(r, { market: cl2 < t ? { result: price(cl2) >= price(cl2 - M15) ? "yes" : "no", expiration_value: String(price(cl2)) } : { result: "" } }); }).listen(0); await new Promise((d) => srv.on("listening", d));
 const B = "http://127.0.0.1:" + srv.address().port, env = { KALSHI_BASE: B + "/k", COINBASE_BASE: B + "/c", KRAKEN_BASE: B + "/kr", BITSTAMP_BASE: B + "/b" };
 async function run(hours, change, setup = () => {}) { // plays the alarm clock forward
-  const L = await load(NAMES, change), s = storage(), log = new L.BoardLog(s.ctx, env); NOW = START + 5e3; log.now = () => NOW; const real = Date.now; Date.now = () => NOW; setup(log, s);
+  const quiet = (x) => (change ? change(x) : x).replace("async leadDue() {", "async leadDue() { return Infinity;"); // lead.test.mjs checks that measuring changes nothing here
+  const L = await load(NAMES, quiet), s = storage(), log = new L.BoardLog(s.ctx, env); NOW = START + 5e3; log.now = () => NOW; const real = Date.now; Date.now = () => NOW; setup(log, s);
   try { await log.wake(); const end = START + hours * HOUR; while (s.clock.alarm != null && s.clock.alarm < end) { NOW = Math.max(NOW + 1, s.clock.alarm); s.clock.alarm = null; await log.alarm(); } const rows = (await log.read(-1)).rows, stats = await log.report(), full = await log.tournament(500).catch(() => null); return { L, log, s, rows, stats, full }; } finally { Date.now = real; }
 }
 const plain = await run(4, (x) => x.replace("async shade(row, s, seen) {", "async shade(row, s, seen) { return;").replace("judgeDue() {", "judgeDue() { return;")), full = await run(4);

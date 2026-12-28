@@ -2,6 +2,19 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: who moves first, by the second
+
+John's indicator study asks which exchange leads and by how many seconds. No public archive keeps Kalshi and the exchanges by the second, so the board now measures it: twice a window (7:20 and 10:40 in) it reads the last 2.5 minutes of trades on Coinbase, Binance, Kraken, Bitstamp and Kalshi, lines them up second by second, and saves how well each pair matches at every delay from 10 seconds before to 10 after. Results at `/lead`. It stops after 1,000 readings, about 5 days. It is only a measurement: saved in its own table, nothing bets on it, visitors can't fetch the trade lists, and a test checks that every saved row and pick is the same with and without it.
+
+## 2026-12-28: three shadows from the indicator study
+
+64 signals were tested on up to 8,729 past Kalshi windows and two years of prices (`research/signal-study`). Three new shadows, written down before their first window, next to the 12 already running, which keep their start times and records:
+- **Big early move, 5 min**: at 5 minutes, follow a price at least one usual 5-minute move from the target. Backtest +1.9¢ ± 1.5 a bet (2,004 bets, 6,257 windows).
+- **Early move against the hour**: the same, only against the last hour's push. +3.5¢ ± 1.9 (1,000 bets).
+- **Fade the last hour**: at 2 minutes, against a one-hour push (RSI 7 on 5-minute closes, 66 and 34). +0.1¢ ± 2.0 (2,202 bets). It predicts direction but hasn't shown a profit.
+
+The stable grows from 12 to 15. The judging rules are unchanged; the bar rises by itself with every strategy tried, from 3.08 to 3.14. The board's own bet, its rows and its running tests are untouched. The hour's push is saved with each window as `$push`.
+
 ## 2026-12-28: "Favorite up to 55¢" on the $1,000 graph
 
 John asked for the near coin flips bet on the graph. It is the sixth line, and the eleventh row of the table under it: the favorite, 2 minutes in, only when it costs 55 cents or less, on every saved window like the other lines. The windows before Dec 27, 3:00 PM ET gave us the idea, so the line flatters it, and the note says so; the "Near coin flips" card is still the only fair test, with its rules, start and goal unchanged. Page only: nothing logged or bet changes. The sixth color was checked against the other five in light and dark.

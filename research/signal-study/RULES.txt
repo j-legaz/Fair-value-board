@@ -1,0 +1,8 @@
+Written before any result was seen (Dec 28, 2026).
+Decision moments: 2 and 5 minutes into the window. Signals read only candles closed at or before that moment.
+Tune: windows before Aug 1 (or the earliest stretch a signal has). Judge: everything later, scored once.
+The tuning part picks two things only: follow or fade, and the firing line (top third of the signal's size).
+Main test: does the signal say anything about the result that Kalshi's own price does not already say? z = sum(x*(result - Kalshi mid)) / its spread.
+ADOPT needs all of: judged z above the bar for the number of signal/moment pairs tried; judged profit above zero after ask + fee; ahead of both the champion and the favorite on the same windows; same sign in every judged stretch with 300+ windows; still above 2 with candles one minute older.
+KEEP TESTING: judged z of 2 or more with the tuned sign and judged profit above zero, or fewer than 1,000 judged windows.
+KILL: the rest.

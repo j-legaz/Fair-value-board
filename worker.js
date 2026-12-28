@@ -10,6 +10,7 @@ const BASES = {
   COINBASE_BASE: "https://api.exchange.coinbase.com",
   KRAKEN_BASE: "https://api.kraken.com",
   BITSTAMP_BASE: "https://www.bitstamp.net",
+  BINANCE_BASE: "https://data-api.binance.vision", // Binance's address for public prices only
 };
 const TICKER = /^KXBTC15M-[A-Z0-9-]{4,40}$/; // only this one Kalshi series can be asked for
 const TRADES = /^trades\/(KXBTC15M-[A-Z0-9-]{4,40})\/(\d{10})$/; // a window's public trades since a time
@@ -449,6 +450,48 @@ function standings(st, t, windowsOf) {
   return { started: iso(since), champion: champ, shadows: rest.length, everTried: tries, leadNeeded: r1(zFor(LUCK / (CHECKS * Math.max(1, tries))), 2), bench: benchOf(st), table: [line(own, duel(windowsOf(own, Infinity, champ))), ...rest.sort((a, b) => b.cents - a.cents)], events };
 }
 
+// ---------- who moves first. Twice a window, the last 2.5 minutes of trades on four exchanges and on Kalshi are put on one clock, second by
+// second, and compared at every delay from 10 seconds before to 10 after. Only a measurement: it is saved on its own and nothing bets on it.
+// It stops after LEAD_GOAL readings. Leads under a second can't be seen this way; a robot working in seconds couldn't use them either.
+const LEAD_AT = [440, 640], LEAD_GRACE = 15, LEAD_SECS = 150, LAGS = 10, LEAD_GOAL = 1000;
+const LEAD_PAIRS = [["coinbase", "binance"], ["coinbase", "kraken"], ["coinbase", "bitstamp"], ["binance", "kraken"], ["binance", "bitstamp"], ["coinbase", "kalshi"], ["binance", "kalshi"], ["kraken", "kalshi"], ["bitstamp", "kalshi"]];
+// Where each list of trades is, from a time in seconds, and how to read it as [time in ms, price], oldest first.
+const TAPES = {
+  coinbase: [(b) => b.COINBASE_BASE + "/products/BTC-USD/trades?limit=1000", (j) => j.map((x) => [Date.parse(x.time), +x.price]).reverse()],
+  kraken: [(b, from) => b.KRAKEN_BASE + "/0/public/Trades?pair=XBTUSD&since=" + from, (j) => Object.values(j.result).find(Array.isArray).map((x) => [x[2] * 1000, +x[0]])],
+  bitstamp: [(b) => b.BITSTAMP_BASE + "/api/v2/transactions/btcusd/?time=hour", (j) => j.map((x) => [+x.date * 1000, +x.price]).reverse()],
+  binance: [(b, from) => b.BINANCE_BASE + "/api/v3/klines?symbol=BTCUSDT&interval=1s&limit=300&startTime=" + from * 1000, (j) => j.map((x) => [+x[6], +x[4]])],
+  kalshi: [(b, from, ticker) => b.KALSHI_BASE + "/markets/trades?ticker=" + ticker + "&min_ts=" + from + "&limit=1000", (j) => j.trades.filter((x) => !x.is_block_trade).map((x) => [Date.parse(x.created_time), 100 * parseFloat(x.yes_price_dollars)]).reverse()],
+};
+// The move in each second: in hundredths of a percent, or in cents for Kalshi. null until the list has begun.
+function movesOf(list, from, cents) {
+  const a = list.filter((x) => x[0] > 0 && x[1] > 0).sort((x, y) => x[0] - y[0]), out = []; let i = 0, p = null, was = null;
+  for (let s = -1; s < LEAD_SECS; s++) { while (i < a.length && a[i][0] < from + (s + 1) * 1000) p = a[i++][1]; if (s >= 0) out.push(p == null || was == null ? null : cents ? p - was : 1e4 * Math.log(p / was)); was = p; }
+  return out;
+}
+// How well b's move matches a's move k seconds earlier, for k from -LAGS to LAGS. Over zero seconds: a went first. null if either stood still.
+function matchAt(a, b) {
+  const size = (x) => Math.sqrt(x.reduce((q, v) => q + (v || 0) ** 2, 0)), n = size(a) * size(b), seen = (x) => x.filter((v) => v != null).length;
+  if (!(n > 0) || seen(a) < 60 || seen(b) < 60) return null;
+  return Array.from({ length: 2 * LAGS + 1 }, (_, j) => { let q = 0; for (let s = 0; s < a.length; s++) { const y = b[s + j - LAGS]; if (a[s] != null && y != null) q += a[s] * y; } return Math.round((1e4 * q) / n) / 1e4; });
+}
+function leadOf(tapes, from) {
+  const m = Object.fromEntries(Object.entries(tapes).map(([k, l]) => [k, l && movesOf(l, from, k === "kalshi")])), c = {};
+  for (const [a, b] of LEAD_PAIRS) { const r = m[a] && m[b] && matchAt(m[a], m[b]); if (r) c[a + ">" + b] = r; }
+  return { moved: Object.fromEntries(Object.entries(m).map(([k, l]) => [k, l ? l.filter((v) => v).length : null])), c };
+}
+// Every reading counts the same. after: the match when b comes 1 to 5 seconds later. before: when it comes 1 to 5 seconds earlier.
+function leadReport(rows) {
+  const near = (c, sign) => [1, 2, 3, 4, 5].reduce((q, k) => q + c[LAGS + sign * k], 0);
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, pairs = {};
+  for (const [a, b] of LEAD_PAIRS) {
+    const l = rows.map((r) => r.c[a + ">" + b]).filter(Boolean); if (!l.length) continue;
+    const curve = l[0].map((_, i) => mean(l.map((c) => c[i]))), gap = l.map((c) => near(c, 1) - near(c, -1)), g = mean(gap), sd = Math.sqrt(gap.reduce((q, x) => q + (x - g) ** 2, 0) / Math.max(1, l.length - 1) / l.length), mid = curve.slice(LAGS - 5, LAGS + 6).map((x) => Math.max(0, x)), all = mid.reduce((x, y) => x + y, 0);
+    pairs[a + ">" + b] = { readings: l.length, best: curve.indexOf(Math.max(...curve)) - LAGS, center: all > 0 ? +(mid.reduce((q, x, i) => q + x * (i - 5), 0) / all).toFixed(2) : null, same: +curve[LAGS].toFixed(3), after: +near(curve, 1).toFixed(3), before: +near(curve, -1).toFixed(3), t: sd > 0 ? +(g / sd).toFixed(1) : null, curve: curve.map((x) => +x.toFixed(3)) };
+  }
+  return pairs;
+}
+
 export class BoardLog extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -558,6 +601,34 @@ export class BoardLog extends DurableObject {
       if (all.size > MOST) all.delete(all.keys().next().value);
     } catch {}
   }
+  // Takes a reading of who moves first when one is due, and says when the next one is. A feed that fails is left out of that reading.
+  async leadDue() {
+    const t = this.now(), close = closeOf(t), open = close - WINDOW;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS lead (t INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+    this.leadCount ??= this.sql.exec("SELECT COUNT(*) AS n FROM lead").toArray()[0].n;
+    if (this.leadCount >= LEAD_GOAL) return Infinity;
+    for (const s of LEAD_AT) {
+      const at = open + s * 1000;
+      if (t < at) return at;
+      if (t > at + LEAD_GRACE * 1000 || this.leadLast >= at) continue;
+      this.leadLast = at;
+      const rec = this.sql.exec("SELECT data FROM rows WHERE close = ?", close).toArray()[0], ticker = rec && JSON.parse(rec.data).ticker, from = Math.floor(t / 1000) - 3 - LEAD_SECS;
+      const b = Object.fromEntries(Object.keys(BASES).map((k) => [k, String((this.env && this.env[k]) || BASES[k]).replace(/\/+$/, "")]));
+      const tapes = Object.fromEntries(await Promise.all(Object.entries(TAPES).map(async ([k, [url, read]]) => { try { if (k === "kalshi" && !TICKER.test(ticker || "")) return [k, null]; if (k === "binance" && this.env && this.env.KALSHI_BASE && !this.env.BINANCE_BASE) return [k, null]; /* tests stay offline */ const a = await ask(url(b, from - 60, ticker)); return [k, a.ok ? read(JSON.parse(a.body)) : null]; } catch { return [k, null]; } })));
+      this.sql.exec("INSERT OR IGNORE INTO lead (t, data) VALUES (?, ?)", at, JSON.stringify(leadOf(tapes, from * 1000)));
+      this.leadCount++;
+    }
+    const now = this.now(), start = closeOf(now) - WINDOW;
+    for (const s of LEAD_AT) if (start + s * 1000 > now) return start + s * 1000;
+    return start + WINDOW + LEAD_AT[0] * 1000;
+  }
+  async lead() {
+    await this.wake();
+    let rows = []; try { rows = this.sql.exec("SELECT t, data FROM lead ORDER BY t").toArray().map((r) => ({ t: r.t, ...JSON.parse(r.data) })); } catch {}
+    const half = rows.length >> 1, iso = (r) => r && new Date(r.t).toISOString().slice(0, 16) + "Z";
+    return { what: "Who moves first, by the second. a>b: over zero means a goes first.", readings: rows.length, goal: LEAD_GOAL, secondsEach: LEAD_SECS, first: iso(rows[0]), last: iso(rows[rows.length - 1]), secondsWithAMove: rows.length ? rows[rows.length - 1].moved : null, pairs: leadReport(rows), centerByHalf: Object.fromEntries(Object.entries(leadReport(rows.slice(0, half))).map(([k, v]) => [k, [v.center, leadReport(rows.slice(half))[k]?.center ?? null]])) };
+  }
+
   // The settled windows a strategy and the champion both took part in, up to end. null if one is still unsettled and a check has to wait for it.
   windowsOf(e, end, champ) {
     this.load(this.meta("v") || 0);
@@ -585,6 +656,7 @@ export class BoardLog extends DurableObject {
     // Last, and on its own: noting the minute can never hold up or stop the logging above.
     try { next = Math.min(next, await this.ownDue()); } catch {}
     try { this.judgeDue(); } catch {}
+    try { next = Math.min(next, await this.leadDue()); } catch {}
     this.busy = false;
     const due = this.sql.exec("SELECT MIN(retry) AS t FROM rows WHERE open = 1").toArray()[0]?.t;
     await this.ctx.storage.setAlarm(Math.max(this.now() + 1000, due == null ? next : Math.min(next, due)));
@@ -826,6 +898,13 @@ async function handle(request, env) {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     const last = parseInt(url.searchParams.get("last"), 10);
     try { return json(await logger(env).tournament(last > 0 ? Math.min(last, 700) : 0)); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  // Who moves first: Coinbase, Binance, Kraken, Bitstamp or Kalshi, by the second.
+  if (path === "/lead") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    try { return json(await logger(env).lead()); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 
