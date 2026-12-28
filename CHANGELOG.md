@@ -2,6 +2,14 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: a new test, "Favorite up to 55¢: 2 vs. 7 minutes in"
+
+John asked for the 2 against 7 minutes card with the favorite at 55 cents or less. A new card under that one: at each minute, one contract of the side that costs more, only if it costs 55 cents or less then. Fixed before any window it counts had opened: windows opening from Dec 28, 4:15 PM ET, judged once at 500 settled bets at 7 minutes (about 9 a day, so about two months). 7 minutes passes only if its average is above zero by more than its 95% range. A second group shows every live window with a 7-minute price, only for comparison. Changing the price, start or goal starts a new test.
+
+What we knew when it was set. On 6,257 windows from last summer: 7 minutes +1.2¢ ± 4.2 a bet (542 bets, the same in both halves), 2 minutes -4.1 ± 2.7, 5 minutes -0.9, 10 minutes -5.5; 7 was the best of the four minutes tried. In September 7 minutes made -7.3 ± 14.8 (44 bets).
+
+The report at `/stats` has it too, with its rule. Nothing new is saved, and no bet, saved row or running test changes.
+
 ## 2026-12-28: "Favorite up to 55¢" on the thresholds card
 
 John asked for it. It is the last row of "Profit at other thresholds", under "Always the favorite", and follows that card's Market menu like the others. The note says the early windows gave us the idea and points to "Near coin flips" as its fair test. The scorecard's menu and the card share one list again. No saved row, forecast, bet or test changes.

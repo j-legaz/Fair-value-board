@@ -54,4 +54,20 @@ ok("ranges match a hand count", (await x.table()) === "At 2 minutes|10 of 20|−
 ok("fits a small phone", await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#lateCard table").scrollWidth <= document.querySelector("#lateCard").clientWidth - 31)); await x.p.close();
 x = await open([row(0, 60, 41, null, seven(80, 21)), row(1, 60, 41, "up")]); ok("waits for the first one to settle", (await x.shown()) && /^Waiting for the first window/.test(await x.note()) && (await x.table()) === ""); await x.p.close();
 x = await open([row(1, 60, 41, "up")]); ok("hidden until a 7-minute price is saved", !(await x.shown()) && !x.errs.length, x.errs.join()); await x.p.close();
+// ---- the same two moments, only at 55¢ or less. FROM: when the first window that counts opens.
+const FROM = Date.UTC(2026, 11, 28, 21, 15), near = (x) => x.p.$$eval("#nearRows tr", (e) => e.map((y) => [...y.children].map((z) => z.textContent).join("|")).join(" ; "));
+// 2 minutes: a Up 52+2, won +46; b 60, too dear; c Down 54+2, won +44; d Up 55+2, lost -57; e 56, too dear. 2 of 3, +33, average +11.0.
+// 7 minutes: a Up 54+2, won +44; b Down 53+2, lost -55; c 70, too dear; d Up 55+2, lost -57; e 55.5, too dear. 1 of 3, -68, average -22.7. Difference -33.7.
+const set = [row(1, 52, 49, "up", seven(54, 47)), row(2, 60, 41, "up", seven(48, 53)), row(3, 47, 54, "down", seven(70, 31)), row(4, 55, 46, "down", seven(55, 46)), { ...row(5, 56, 45, "up", seven(45.5, 55.5)), close: FROM + 9e5 },
+  row(6, 52, 49, "down", { looks: seven(54, 47).looks.slice(0, 1) }),    // no 7-minute price
+  row(0, 52, 49, null, seven(54, 47)),                                   // not settled yet
+  { ...row(7, 51, 50, "up", seven(51, 50)), close: FROM }];              // opened just before the start: Up 51+2, won +47 at both. Only in the second group: +80/4 = +20.0 and -21/4 = -5.25
+x = await open(set); const got = await near(x);
+ok("55¢ or less, 2 against 7 minutes: matches a hand count", /^New windows, from [^|;]+ \(5\) ; At 2 minutes\|2 of 3\|\+11\.0¢too few ; At 7 minutes\|1 of 3\|−22\.7¢too few ; Difference\|\|−33\.7¢too few ; All live windows with a 7-minute price \(6\) ; At 2 minutes\|3 of 4\|\+20\.0¢too few ; At 7 minutes\|2 of 4\|−5\.[23]¢too few ; Difference\|\|−25\.[23]¢too few$/.test(got), got);
+ok("it says how far along it is", /^3 of 500 bets at 7 minutes settled, in windows opening from /.test(await x.p.textContent("#nearNote")), await x.p.textContent("#nearNote")); ok("the first card is unchanged by it", /At 2 minutes/.test(await x.table()) && !x.errs.length, x.errs.join()); await x.p.close();
+x = await open([{ ...row(1, 51, 50, "up", seven(51, 50)), close: FROM }], 320); ok("before the first new window settles: no bets, and the older ones for comparison", /\(0\) ; At 2 minutes\|no bets\|– ; At 7 minutes\|no bets\|– ; Difference\|\|– ; All live windows with a 7-minute price \(1\) ; At 2 minutes\|1 of 1\|\+47\.0¢too few/.test(await near(x)) && /^0 of 500/.test(await x.p.textContent("#nearNote")), await near(x));
+ok("the new card fits a small phone", await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#nearCard table").scrollWidth <= document.querySelector("#nearCard").clientWidth - 31)); await x.p.close();
+x = await open([row(1, 60, 41, "up")]); ok("hidden until a 7-minute price is saved, too", !(await x.p.isVisible("#nearCard"))); await x.p.close();
+// 40 windows, half won at both minutes: +46 or -54 at 2 (average -4, range 15.7), +44 or -56 at 7 (average -6, range 15.7). Difference -2.0, range 22.2.
+x = await open([...Array(40)].map((_, i) => row(i + 1, 52, 49, i % 2 ? "up" : "down", seven(54, 47))), 320); ok("its ranges match a hand count", /At 2 minutes\|20 of 40\|−4\.0¢± 15\.7¢ ; At 7 minutes\|20 of 40\|−6\.0¢± 15\.7¢ ; Difference\|\|−2\.0¢± 22\.2¢/.test(await near(x)), await near(x)); await x.p.close();
 await b.close(); finish();
