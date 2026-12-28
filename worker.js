@@ -283,6 +283,7 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
 // ---------- the tournament: other strategies tried on every live window beside the board's own. Shadows only: nothing here can touch the
 // board's bet, its saved rows, its paper offers or its running tests. The rules were fixed on Dec 28, 2026, before the first window counted.
 // A shadow is judged after 7, 14, 21 and 28 days and at no other time, only on windows that opened after it was written down here.
+// checks: a longer trial, one check a week. Its share of luck is split over more checks, so each of its checks is harder to pass.
 const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, STABLE = 15, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
 const LUCK = 0.05; // the chance of a lucky winner we accept, shared out between every strategy ever tried and its four checks
 const CALM = 0.0006; // calm: a typical 1-minute move under 0.06% of the price, the same line as the page's calm and jumpy card
@@ -335,10 +336,11 @@ const ENTRANTS = [
     run: (c) => { const f = c.flow; if (!f) return null; const all = f.up + f.down; return lean(c, all < 50 ? null : f.up / all >= 0.65 ? "up" : f.down / all >= 0.65 ? "down" : null); } },
   { id: "size3", name: "3¢, sized by the gap", family: "sizing", at: SNAP_AFTER, past: -1.5, why: "The champion's bets, with half a contract under 5 cents of edge, one up to 8 and two above. Bigger gaps should be better bets. Averages about one contract.", run: (c) => byEdge(c, c.pUp, 3, (e) => (e < 5 ? 0.5 : e < 8 ? 1 : 2)) },
   { id: "amfav", name: "Favorite, 6 AM to noon ET", family: "time of day", at: SNAP_AFTER, past: -2.5, why: "Our forecast has done worst from 6 AM to noon Eastern, so follow the market's favorite then instead.", when: (c) => { const h = hourET(c.close - 1); return h >= 6 && h < 12; }, run: (c) => lean(c, favoriteOf(c)) },
-  // From the indicator study of Dec 28, 2026: 64 signals tried. The first two passed on later data. The third predicts direction but hasn't proved a profit.
-  { id: "early5", name: "Big early move, 5 min", family: "momentum", at: 300, past: 1.9, why: "When the price has already moved a full 5-minute move from the target, Kalshi's favorite has been priced about 4 points too low.", run: (c) => lean(c, earlyMove(c)) },
-  { id: "early5back", name: "Early move against the hour", family: "momentum", at: 300, hour: true, past: 3.5, why: "The same big early move, only when it goes against the last hour's push. Hourly pushes tend to come back, so the move has help.", run: (c) => { if (c.push == null) return null; const s = earlyMove(c); return lean(c, s && (s === "up") === c.push < 50 ? s : null); } },
-  { id: "fadehour", name: "Fade the last hour", family: "mean reversion", at: SNAP_AFTER, hour: true, past: 0.1, why: "After a hard push one way over the last hour (RSI over 66 or under 34), the next stretch went the other way 53.6% of the time in two years of prices.", run: (c) => (c.push == null ? null : lean(c, c.push >= 66 ? "down" : c.push <= 34 ? "up" : null)) },
+  // From the indicator study of Dec 28, 2026: 64 signals tried. John gave these three 56 days instead of 28 that same day, before any of them was judged.
+  // The first two passed on later data. The third predicts direction but hasn't proved a profit.
+  { id: "early5", name: "Big early move, 5 min", family: "momentum", at: 300, checks: 8, past: 1.9, why: "When the price has already moved a full 5-minute move from the target, Kalshi's favorite has been priced about 4 points too low.", run: (c) => lean(c, earlyMove(c)) },
+  { id: "early5back", name: "Early move against the hour", family: "momentum", at: 300, checks: 8, hour: true, past: 3.5, why: "The same big early move, only when it goes against the last hour's push. Hourly pushes tend to come back, so the move has help.", run: (c) => { if (c.push == null) return null; const s = earlyMove(c); return lean(c, s && (s === "up") === c.push < 50 ? s : null); } },
+  { id: "fadehour", name: "Fade the last hour", family: "mean reversion", at: SNAP_AFTER, checks: 8, hour: true, past: 0.1, why: "After a hard push one way over the last hour (RSI over 66 or under 34), the next stretch went the other way 53.6% of the time in two years of prices.", run: (c) => (c.push == null ? null : lean(c, c.push >= 66 ? "down" : c.push <= 34 ? "up" : null)) },
   // The bench. Several are the champion with one or two settings changed: when it bets, how big a gap it asks for, which forecast it goes by, how much it bets.
   { id: "mix5", name: "Half Kalshi at 5 minutes", family: "timing", at: 300, past: 1.1, why: "Joins the two changes that helped most in old data: betting later, and giving Kalshi's price half the say.", run: (c) => byEdge(c, halfKalshi(c), 1) },
   { id: "hold5", name: "3¢ at 2 and at 5 minutes", family: "timing", at: 300, past: 1.0, why: "Bets at 5 minutes only if the same side was also a 3 cent bet at 2. A gap that lasts is less likely to be noise.", run: (c) => { const a = byEdge(c.first, c.first.pUp, 3), b = byEdge(c, c.pUp, 3); return b && b.side && b.side !== (a && a.side) ? { p: b.p, side: null } : b; } },
@@ -391,7 +393,8 @@ function duel(list) {
 // How many times luck's usual size a lead must be, so that a strategy no better than the champion passes only this often.
 function zFor(chance) { let a = 0, b = 10; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (1 - normCdf(m) > chance) a = m; else b = m; } return b; }
 // need: the bar for one check. tries: every strategy ever started. A former champion waiting to come back is one known rival, so it has its own, lower bar.
-const barFor = (e, tries) => { const k = e.checks.length + 1; return zFor(e.back ? LUCK / (k * (k + 1)) : LUCK / (CHECKS * Math.max(1, tries))); };
+const checksOf = (e) => entrant(e.id)?.checks ?? CHECKS;
+const barFor = (e, tries) => { const k = e.checks.length + 1; return zFor(e.back ? LUCK / (k * (k + 1)) : LUCK / (checksOf(e) * Math.max(1, tries))); };
 // The decision at a check. s: duel's answer.
 function ruling(e, s, need) {
   const special = !!entrant(e.id)?.when, failed = [];
@@ -408,7 +411,7 @@ function ruling(e, s, need) {
     if (s.z <= -1 && s.miss > s.champMiss) return { what: "retired", failed, why: "clearly worse than the champion on profit and on its stated chances" };
     if (s.perBet + s.give < 0) return { what: "retired", failed, why: "it loses by more than luck explains, so its idea is wrong" };
   }
-  if (!e.back && e.checks.length + 1 >= CHECKS) return { what: "retired", failed, why: "no proof after 28 days" };
+  if (!e.back && e.checks.length + 1 >= checksOf(e)) return { what: "retired", failed, why: "no proof after " + 7 * checksOf(e) + " days" };
   return { what: "stays", failed };
 }
 // The list of who is running. next: when the next window opens. Everyone starts there, so nobody is judged on a window seen before.
@@ -445,7 +448,7 @@ function judge(st, t, next, windowsOf) {
 function standings(st, t, windowsOf) {
   const champ = champOf(st), iso = (x) => new Date(x).toISOString().slice(0, 16) + "Z", tries = triesOf(st);
   const line = (e, s) => ({ id: e.id, name: entrant(e.id)?.name ?? e.id, since: iso(e.from), days: r1((t - e.from) / DAY), windows: s.windows, bets: s.bets, won: s.won, cents: s.cents, perBet: s.perBet, give: s.give });
-  const since = st.champs[0].from, own = { id: champ, from: since }, rest = running(st).map((e) => { const s = duel(windowsOf(e, Infinity, champ)); return { ...line(e, s), champCents: s.champCents, z: s.z, ...(e.back ? { formerChampion: true } : {}), ...(e.alongside ? { alongside: iso(e.alongside) } : {}), nextCheck: iso(e.from + (e.checks.length + 1) * CHECK_EVERY) }; });
+  const since = st.champs[0].from, own = { id: champ, from: since }, rest = running(st).map((e) => { const s = duel(windowsOf(e, Infinity, champ)); return { ...line(e, s), champCents: s.champCents, z: s.z, ...(e.back ? { formerChampion: true } : checksOf(e) !== CHECKS ? { trialDays: 7 * checksOf(e), need: r1(barFor(e, tries), 2) } : {}), ...(e.alongside ? { alongside: iso(e.alongside) } : {}), nextCheck: iso(e.from + (e.checks.length + 1) * CHECK_EVERY) }; });
   const events = [...st.list.flatMap((e) => [{ t: e.from, id: e.id, what: e.back ? "stays on as a shadow" : "started" }, ...(e.to ? [{ t: e.to, id: e.id, what: e.why }] : [])])].filter((x) => x.t !== since).sort((a, b) => b.t - a.t).slice(0, 12).map((x) => ({ ...x, t: iso(x.t) }));
   return { started: iso(since), champion: champ, shadows: rest.length, everTried: tries, leadNeeded: r1(zFor(LUCK / (CHECKS * Math.max(1, tries))), 2), bench: benchOf(st), table: [line(own, duel(windowsOf(own, Infinity, champ))), ...rest.sort((a, b) => b.cents - a.cents)], events };
 }

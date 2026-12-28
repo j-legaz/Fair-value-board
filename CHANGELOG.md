@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: a 56-day trial for the indicator study's three shadows
+
+John said yes to it at 4:09 PM his time (3:09 PM ET), 24 minutes after they started and a week before their first check. "Big early move", "Early move against the hour" and "Fade the last hour" get eight weekly checks instead of four before "no proof" retires them. They can still be promoted, or retired as losers, at any check. In a replay of last summer, 28 days would have confirmed the first two in 22 and 26% of tries; 56 days, 47 and 51%.
+
+To keep the total chance of a lucky winner the same, their 5% share is split over eight checks, so their bar is 3.34 where the others' is 3.14. The other 12 shadows and the bench keep 28 days, and no other rule changes. The table shows the longer trial and its bar for these three.
+
 ## 2026-12-28: "Favorite up to 55¢" on the scorecard
 
 John asked for it. It is the last choice in the scorecard's menu: the favorite, 2 minutes in, only when it costs 55 cents or less, on every saved window. A what-if like the others; the note under the menu says the early windows gave us the idea and points to "Near coin flips", which stays the only fair test. The board still bets by the 3¢ rule, and no saved row, forecast, bet or test changes.
