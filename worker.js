@@ -187,6 +187,9 @@ const OFFER_TRIES = 12; // how often to ask for a finished window's prices befor
 const MOST = 5000; // the most rows the page is sent
 const HISTORY_OLD = 15; // minutes. Older price history than this is not used. At 15 it adds about 0.001 to a forecast error of 0.225 (67,981 past windows).
 const SLOT = (PRE * 1000) / 6; // our own price is noted six times in the minute before each window opens
+const OWN_KEEP = 130; // how many of our own minutes are kept
+const OWN_NEED = 61; // how many in a row the fresh-price forecast needs: an hour of moves
+const OWN_LATE = 20e3; // a minute's price is only taken this soon after the minute ended
 
 // The side the board thinks is worth more than it costs, by any amount, and paper offers a little under its asking price.
 function placeOffers(o, s) {
@@ -209,6 +212,60 @@ function scoreOffers(o, candles, close) {
   o.touched = o.at.map((p) => low <= p);
   o.passed = o.at.map((p) => low < p);
   return true;
+}
+
+// ---------- the report at /stats: health, results and running tests in one short answer. It reads saved rows and changes nothing.
+const FRESH_GOAL = 500; // windows. Decided Dec 28, 2026, before the first was saved: the fresh-price forecast replaces the current one only if its error is lower by then
+const COIN = 55, COIN_FROM = Date.UTC(2026, 11, 27, 20), COIN_GOAL = 500, LATE = 420, LATE_GOAL = 3000; // the page's two running tests. A test checks that these match it
+// One pretend contract. rule: the least edge in cents, or "fav" for whichever side costs more.
+function betAt(pUp, upAsk, downAsk, rule) {
+  const v = verdict(pUp, upAsk, downAsk);
+  if (v.up.edge == null || v.down.edge == null) return null;
+  const side = rule === MIN_EDGE ? v.pick : rule === "fav" ? (upAsk > downAsk ? "up" : downAsk > upAsk ? "down" : null) : v.up.edge >= v.down.edge ? "up" : "down", b = v[side];
+  if (!b || (rule !== "fav" && Math.round(b.edge * 100) / 100 < rule)) return null;
+  return { side, cost: b.ask + b.fee, edge: b.edge };
+}
+const r1 = (x, d = 1) => (x == null || !isFinite(x) ? null : +x.toFixed(d));
+// won, total and average in cents, and how far luck alone could move the average (95%)
+function sumUp(list) {
+  const n = list.length, total = list.reduce((a, b) => a + b, 0), avg = n ? total / n : null;
+  const range = n >= 20 ? 1.96 * Math.sqrt(list.reduce((a, b) => a + (b - avg) * (b - avg), 0) / (n - 1) / n) : null;
+  return { bets: n, won: list.filter((x) => x > 0).length, cents: r1(total), perBet: r1(avg), give: r1(range) };
+}
+// Two forecasts of the same windows. t: how many times larger the gap is than luck usually makes it; above 2 either way means something.
+function compare(list, a, b) {
+  const d = list.map((x) => (a(x) - x.y) ** 2 - (b(x) - x.y) ** 2), n = d.length, m = d.reduce((s, x) => s + x, 0) / n;
+  return n < 2 ? null : r1(m / Math.sqrt(d.reduce((s, x) => s + (x - m) * (x - m), 0) / (n - 1) / n), 1);
+}
+const errorOf = (list, f) => (list.length ? r1(list.reduce((s, x) => s + (f(x) - x.y) ** 2, 0) / list.length, 4) : null);
+function reportOn(all, { t, since, missed, lastMiss, own }) {
+  const rows = all.filter((r) => r.ver === VER).sort((a, b) => a.close - b.close), done = rows.filter((r) => r.result), last = rows[rows.length - 1], day = (list) => list.filter((r) => r.close > t - 24 * 60 * MIN);
+  const at = (r, s) => (s === SNAP_AFTER ? r : (r.looks || []).find((l) => l.s === s)), y = (r) => (r.result === "up" ? 1 : 0), mid = (l) => (l.upAsk + 100 - l.downAsk) / 200;
+  const pnl = (r, rule, s = SNAP_AFTER) => { const l = at(r, s), b = l && betAt(l.pUp, l.upAsk, l.downAsk, rule); return b ? (b.side === r.result ? 100 : 0) - b.cost : null; };
+  const run = (list, rule, s) => sumUp(list.map((r) => pnl(r, rule, s)).filter((x) => x != null)), three = (list) => ({ edge3: run(list, MIN_EDGE), anyEdge: run(list, 0), favorite: run(list, "fav") });
+  const split = (keys, f) => Object.fromEntries(keys.map((k) => [k, run(done.filter((r) => f(r) === k), MIN_EDGE)]));
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }), blocks = ["12-6 AM ET", "6 AM-noon ET", "noon-6 PM ET", "6 PM-midnight ET"], moods = ["under 0.04%", "0.04-0.06%", "0.06-0.09%", "over 0.09%"];
+  const mood = (r) => { const m = (100 * r.move) / r.spot; return moods[m < 0.04 ? 0 : m < 0.06 ? 1 : m < 0.09 ? 2 : 3]; };
+  const calls = done.map((r) => ({ p: Math.max(r.pUp, 1 - r.pUp), w: (r.pUp >= 0.5) === (r.result === "up") ? 1 : 0 })), mean = (l, k) => r1((100 * l.reduce((s, x) => s + x[k], 0)) / l.length);
+  const today = day(rows), fresh = done.filter((r) => r.pNew != null).slice(0, FRESH_GOAL).map((r) => ({ y: y(r), a: r.pUp, b: r.pNew, k: mid(r) }));
+  const claimed = done.map((r) => betAt(r.pUp, r.upAsk, r.downAsk, MIN_EDGE)).filter(Boolean);
+  return {
+    about: "Paper results, one $1 contract a bet, after Kalshi's fee, in cents. give: the range luck alone could explain, plus or minus. Forecast error: lower is better.",
+    at: new Date(t).toISOString(),
+    health: { lastWindowLogged: last ? new Date(last.close).toISOString() : null, minutesSinceLogged: last ? r1((t - last.loggedAt) / MIN) : null, loggingSince: since ? new Date(since).toISOString() : null, missedEver: missed, lastMissWhy: lastMiss,
+      unsettledOver1Hour: rows.filter((r) => !r.result && r.close < t - 60 * MIN).length, ownMinutesSaved: own.length, ownNewestSecondsOld: own.length ? Math.round((t - own[own.length - 1][0]) / 1000) : null,
+      last24h: { windowsPossible: 96, logged: today.length, loggedOver5sLate: today.filter((r) => r.loggedAt - (r.close - WINDOW + SNAP_AFTER * 1000) > 5000).length, staleHistory: today.filter((r) => r.behind >= 3).length, withFreshForecast: today.filter((r) => r.pNew != null).length,
+        missingALook: today.filter((r) => r.close < t && (r.looks || []).length < LOOKS.length).length } },
+    settled: done.length, allTime: { ...three(done), edge3Skipped: done.length - claimed.length, edge3Expected: r1(claimed.reduce((s, b) => s + b.edge, 0) / (claimed.length || 1)) }, last24h: { settled: day(done).length, ...three(day(done)) },
+    edge3By: { time: split(blocks, (r) => blocks[Math.floor(+clock.format(r.close - WINDOW) / 6)]), typicalMove: split(moods, mood), side: Object.fromEntries(["up", "down"].map((k) => [k, run(done.filter((r) => betAt(r.pUp, r.upAsk, r.downAsk, MIN_EDGE)?.side === k), MIN_EDGE)])) },
+    calibration: [50, 60, 70, 80, 90].map((lo) => calls.filter((c) => c.p * 100 >= lo && (c.p * 100 < lo + 10 || lo === 90))).filter((l) => l.length).map((l) => ({ said: mean(l, "p"), got: mean(l, "w"), windows: l.length })),
+    byMinute: [SNAP_AFTER, ...LOOKS].map((s) => { const l = done.filter((r) => at(r, s)).map((r) => ({ y: y(r), a: at(r, s).pUp, k: mid(at(r, s)) })); return { minute: s / 60, windows: l.length, boardError: errorOf(l, (x) => x.a), kalshiError: errorOf(l, (x) => x.k), t: compare(l, (x) => x.a, (x) => x.k), edge3: run(done, MIN_EDGE, s) }; }),
+    tests: {
+      freshPrices: { windows: fresh.length, goal: FRESH_GOAL, currentError: errorOf(fresh, (x) => x.a), freshError: errorOf(fresh, (x) => x.b), kalshiError: errorOf(fresh, (x) => x.k), t: compare(fresh, (x) => x.b, (x) => x.a) },
+      favoriteAt55orLess: { goal: COIN_GOAL, ...sumUp(done.filter((r) => r.close - WINDOW >= COIN_FROM && r.upAsk != null && r.downAsk != null && Math.max(r.upAsk, r.downAsk) <= COIN).map((r) => pnl(r, "fav")).filter((x) => x != null).slice(0, COIN_GOAL)) },
+      favoriteAt7Minutes: { goal: LATE_GOAL, ...run(done.filter((r) => [SNAP_AFTER, LATE].every((s) => { const l = at(r, s), b = l && betAt(l.pUp, l.upAsk, l.downAsk, "fav"); return b && b.cost < 100; })), "fav", LATE) },
+    },
+  };
 }
 
 export class BoardLog extends DurableObject {
@@ -271,13 +328,21 @@ export class BoardLog extends DurableObject {
     return out;
   }
 
+  // A short report worked out from every saved row, so the board can be checked without reading them all.
+  async report() {
+    const { rows, since, missed, lastMiss } = await this.read(-1);
+    return reportOn(rows, { t: this.now(), since, missed, lastMiss, own: this.meta("own") || [] });
+  }
+
   async alarm() {
     this.busy = true;
     this.kick = false;
     let next;
     try { await this.settleDue(); next = Math.min(await this.sampleDue(), await this.logDue(), await this.lookDue()); }
     catch (e) { next = this.now() + 30e3; this.meta("why", String((e && e.message) || e).slice(0, 120)); }
-    finally { this.busy = false; }
+    // Last, and on its own: noting the minute can never hold up or stop the logging above.
+    try { next = Math.min(next, await this.ownDue()); } catch {}
+    this.busy = false;
     const due = this.sql.exec("SELECT MIN(retry) AS t FROM rows WHERE open = 1").toArray()[0]?.t;
     await this.ctx.storage.setAlarm(Math.max(this.now() + 1000, due == null ? next : Math.min(next, due)));
   }
@@ -358,6 +423,26 @@ export class BoardLog extends DurableObject {
     return end + WINDOW - PRE * 1000 + SLOT / 2;
   }
 
+  // Our own price history: the middle of the three exchanges, noted as each minute ends. Coinbase's is usually 3 to 5 minutes behind.
+  async ownDue() {
+    const t = this.now(), end = Math.floor(t / MIN) * MIN, list = this.meta("own") || [];
+    if (t - end <= OWN_LATE && !(list.length && list[list.length - 1][0] >= end)) {
+      const p = await this.prices();
+      if (p.mid != null) this.meta("own", [...list, [end, +p.mid.toFixed(2)]].slice(-OWN_KEEP));
+    }
+    return Math.floor(this.now() / MIN) * MIN + MIN;
+  }
+  // The typical move from those minutes, up to now. The minute that just ended may not be saved yet, so the price in hand stands for it.
+  // null until there is an hour without a hole of more than 3 minutes.
+  ownSigma(t, mid) {
+    const end = Math.floor(t / MIN) * MIN;
+    let list = this.meta("own") || [];
+    if (t - end <= OWN_LATE && !(list.length && list[list.length - 1][0] >= end)) list = [...list, [end, mid]];
+    for (let i = list.length - 1; i > 0; i--) if (list[i][0] - list[i - 1][0] > 3 * MIN) { list = list.slice(i); break; }
+    if (list.length < OWN_NEED || t - list[list.length - 1][0] > 2 * MIN) return null;
+    return sigmaRecent(list.map((x) => x[1]), 60);
+  }
+
   // Looks again at 5, 7 and 10 minutes in and saves what it saw with the row.
   async lookDue() {
     const t = this.now(), close = closeOf(t), open = close - WINDOW;
@@ -370,7 +455,7 @@ export class BoardLog extends DurableObject {
       if (!row) return t + 15e3;
       try {
         const o = await this.observe(close);
-        row.looks = [...(row.looks || []), { s, t: o.t, spot: o.more.spot, basis: o.more.basis, move: o.more.move, pUp: +o.pUp.toFixed(4), upAsk: o.upAsk, downAsk: o.downAsk, pOld: o.more.pOld, behind: o.more.behind }];
+        row.looks = [...(row.looks || []), { s, t: o.t, spot: o.more.spot, basis: o.more.basis, move: o.more.move, pUp: +o.pUp.toFixed(4), upAsk: o.upAsk, downAsk: o.downAsk, pOld: o.more.pOld, behind: o.more.behind, pNew: o.more.pNew }];
         const offer = s === LOOKS[0] ? placeOffers(o, s) : null;
         if (offer) row.offers = [...(row.offers || []), offer];
         this.sql.exec("UPDATE rows SET data = ? WHERE id = ?", JSON.stringify(row), rec.id);
@@ -433,8 +518,11 @@ export class BoardLog extends DurableObject {
     if (pUp == null) throw new Error("not enough price history");
     // the first version's answer to the same question, so the change can be judged on the same windows
     const pOld = chanceUp({ spot: p.last ?? p.mid, target: market.target, secsLeft, sigma: sigmaFromSeries(hourOf(past.rows).map((r) => +r[4]), 60) });
+    // The same forecast from our own fresh minutes. It is only saved, to be scored beside the real one. Nothing bets on it.
+    let own = null, pNew = null;
+    try { own = this.ownSigma(t, p.mid); if (own != null) pNew = chanceUp({ spot: p.mid + basis.v, target: market.target, secsLeft, sigma: own }); } catch {}
     return { t, close, secsLeft, ticker: market.ticker, pUp, upAsk, downAsk, more: { spot: +p.mid.toFixed(2), ...p.each, target: market.target, basis: basis.v, basisN: basis.n,
-      move: +(sigma * Math.sqrt(60)).toFixed(2), upSize: book.upSize, downSize: book.downSize, pOld: pOld == null ? null : +pOld.toFixed(4), behind } };
+      move: +(sigma * Math.sqrt(60)).toFixed(2), upSize: book.upSize, downSize: book.downSize, pOld: pOld == null ? null : +pOld.toFixed(4), behind, pNew: pNew == null ? null : +pNew.toFixed(4), moveNew: own == null ? null : +(own * Math.sqrt(60)).toFixed(2) } };
   }
 
   async snapshot(close) {
@@ -479,6 +567,12 @@ async function handle(request, env) {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     const v = parseInt(url.searchParams.get("v"), 10);
     try { return json(await logger(env).read(Number.isFinite(v) ? v : -1, url.searchParams.get("part") === "1")); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  if (path === "/stats") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    try { return json(await logger(env).report()); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 

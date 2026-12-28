@@ -2,6 +2,15 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: our own minute prices, a second forecast beside the current one, and a short report
+
+- Why: in 347 of the 387 windows since Dec 24, 7 AM ET, the 1-minute prices behind the typical move were 3 to 5 minutes old, because Coinbase refuses the exact-time request.
+- The logger now notes the middle price of Coinbase, Kraken and Bitstamp as each minute ends, and keeps the last 130. After an hour without a hole, each window and each later look also saves `pNew`, the same forecast made with those minutes, and each window saves `moveNew`, its typical move. Nothing bets on them. The current forecast, bets, looks, offers and saved rows are unchanged; a test replays three hours with and without the recorder and gets the same rows. If the recorder fails, logging carries on.
+- Backtest, 68,550 windows of 1-minute Bitstamp prices, forecast error with prices 4 minutes old against fresh ones: 0.22764 to 0.22715 in 2025, 0.22287 to 0.22254 in Jan to mid-Jun 2026, 0.22406 to 0.22344 from mid-Jun to Dec 24, 2026 (t = 5.5, 2.2 and 4.7). On 7,553 windows with Kalshi's prices: 0.2262 to 0.2252 (Kalshi 0.2232), and the 3 cent rule from -2.10 cents a bet (+/- 1.88) to -1.30 (+/- 2.06). Better, still losing.
+- The live test, decided before the first window: the first 500 settled windows with both forecasts. The new one replaces the current one only if its error is lower, and the current one stays runnable. The expected gain is small, so 500 windows mostly checks that nothing is wrong; the backtest is the main evidence.
+- New address, `/stats`: health, results, error by minute and the running tests in one short answer, worked out from the saved rows. Read only. On the 517 windows settled by Dec 28, 7:45 AM ET it matches the board: 3 cent rule 51 of 85, -207.3 cents; any edge 130 of 245, -879.9; favorite 351 of 517, +939.1.
+- About 120 more requests an hour, shared by the three exchanges.
+
 ## 2026-12-27: a 12 hour time frame in the $1,000 card
 
 - New 12H button between 6H and 1D, working like the others: counted back from the newest settled window, starting over at $1,000. No saved row, forecast or bet is changed.
