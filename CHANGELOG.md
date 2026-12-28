@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: correction to the past figures for the 55¢ test
+
+The past figures in the entry below left out favorites priced at exactly 55 cents on the Up side: a rounding slip in the script that counted them. Recounted on the same 6,257 windows: 7 minutes +1.0¢ ± 4.0 a bet (590 bets; halves +0.1 and +2.0), 2 minutes -3.9 ± 2.6 (1,450 bets), 5 minutes -0.6, 10 minutes -4.4. September, 7 minutes: -8.2 ± 14.1 (49 bets). 7 is still the best of the four minutes tried and still unproven. The board and the demo bot round prices before comparing them, so no live bet, saved row, test or rule was affected, and none changes.
+
 ## 2026-12-28: a new test, "Favorite up to 55¢: 2 vs. 7 minutes in"
 
 John asked for the 2 against 7 minutes card with the favorite at 55 cents or less. A new card under that one: at each minute, one contract of the side that costs more, only if it costs 55 cents or less then. Fixed before any window it counts had opened: windows opening from Dec 28, 4:15 PM ET, judged once at 500 settled bets at 7 minutes (about 9 a day, so about two months). 7 minutes passes only if its average is above zero by more than its 95% range. A second group shows every live window with a 7-minute price, only for comparison. Changing the price, start or goal starts a new test.
