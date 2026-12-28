@@ -2,6 +2,28 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: a strategy tournament beside the board's own bets
+
+John's rules, the same day: run shadow strategies on the same live data, log each idea before it starts, promote only on strict proof, retire the rest, and correct for how many are tried.
+
+- 12 shadows run beside the champion (the 3 cent rule); 12 more wait on the bench. When one retires, the next starts by itself at the next window. Each has its reason in `ENTRANTS` in worker.js. Never edit one that has started: add a new one.
+- Shadows act at the same moments as the board (2, 5, 7 or 10 minutes in), on what the board just saw. Their picks go into their own table (`picks`), are never changed afterwards, and never touch the board's rows, bets, offers or running tests. If one breaks, or Kalshi's trade list fails, the board and the others carry on.
+- One new public feed: Kalshi's trades in the last minute, once a window, for the order-flow strategy.
+- **Judging**: after 7, 14, 21 and 28 days and at no other time, only on windows that opened after the strategy was written down. To be promoted it needs all of these: 300 windows and 30 bets; a lead over the champion on the same windows larger than luck, at a bar shared between every strategy ever tried and the four checks (3.08 times luck's usual size for 12); its own profit above zero by more than its 95% range; ahead in both calm and jumpy markets; still ahead without its best day and without its best 6 hours of the day; stated chances at least as accurate as the champion's. A specialist is judged only in its own hours and would run beside the champion.
+- **Retiring**: worse than the champion on profit (by more than luck's usual size) and on stated chances; or losing by more than luck explains; or no proof after 28 days.
+- A former champion stays as a shadow and can come back.
+- `/stats` has the table; `/tournament` has every idea, reason and check; `/tournament?last=96` adds what everyone did in the last 96 windows.
+
+Evidence for the rules, from replaying 6,257 windows (Jun 27 to Sep 3, 2026) with this same code:
+- John's rules alone promoted "3 cents, noon to 6 PM only" on day 57. It still lost 2.3 cents a bet; it only lost less than the champion by betting less. So a winner must also be in profit itself.
+- 5,000 to 10,000 made-up months in which nobody has an edge: a winner is crowned in 9% of them without that rule, 2.3 to 2.5% with it.
+- A strategy with a real edge of 5 cents a bet on about 40% of windows is found within 28 days 35% of the time; 8 cents, 73%; the favorite with 3 cents, 74%.
+- Letting stated chances be 1 point worse would raise 35% to 47%, and lucky winners from 2.3 to 3.2%. Not adopted: the rule says as good or better.
+
+Cents a bet on those windows (nobody clears luck; the champion -3.0): 3 cents at 5 minutes +0.7, 6 cents at 5 minutes +1.7, fresh prices -2.1, half Kalshi -0.2, 6 cent rule -1.3, favorite -2.1, against 3 in a row -2.6, with a big first move -2.4, jumpy only +0.6, sized by the gap -1.5, favorite 6 AM to noon -2.5. The order-flow idea could not be tried on old data. Tried and left out: the hour's trend (-4.7), following Kalshi's 2 to 5 minute move (-5.0), calm 3 cents with jumpy favorite (-3.5), favorite's side only (-3.9), 3 cents at 7 (-1.6) and 10 minutes (-2.2), 6 cents at 10 (-2.5), half Kalshi at 7 (-1.3), calm only (-3.4), midnight to 6 AM (-2.6), against a first move in the morning (-3.2).
+
+Checks: 48 new ones. In four simulated hours the board's rows are the same to the last digit with and without the tournament.
+
 ## 2026-12-28: our own minute prices, a second forecast beside the current one, and a short report
 
 - Why: in 347 of the 387 windows since Dec 24, 7 AM ET, the 1-minute prices behind the typical move were 3 to 5 minutes old, because Coinbase refuses the exact-time request.

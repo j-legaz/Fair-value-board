@@ -11,6 +11,7 @@ const BASES = {
   BITSTAMP_BASE: "https://www.bitstamp.net",
 };
 const TICKER = /^KXBTC15M-[A-Z0-9-]{4,40}$/; // only this one Kalshi series can be asked for
+const TRADES = /^trades\/(KXBTC15M-[A-Z0-9-]{4,40})\/(\d{10})$/; // a window's public trades since a time
 const PAST = /^path\/(KXBTC15M-[A-Z0-9-]{4,40})\/(\d{10})$/; // a finished window's minute-by-minute prices, with the time it closed
 const cache = new Map(); // url -> [time, answer]; keeps the board gentle with the sources
 
@@ -35,6 +36,8 @@ function upstream(route, env) {
   const cut = route.indexOf("/"), kind = route.slice(0, cut), ticker = route.slice(cut + 1);
   if (cut > 0 && (kind === "market" || kind === "book") && TICKER.test(ticker))
     return [base("KALSHI_BASE") + "/markets/" + ticker + (kind === "book" ? "/orderbook" : ""), 2000];
+  const trades = TRADES.exec(route);
+  if (trades) return [base("KALSHI_BASE") + "/markets/trades?ticker=" + trades[1] + "&min_ts=" + trades[2] + "&limit=1000", 2000];
   const past = PAST.exec(route);
   if (past) return [base("KALSHI_BASE") + "/series/KXBTC15M/markets/" + past[1] + "/candlesticks?start_ts=" + (past[2] - 840) + "&end_ts=" + past[2] + "&period_interval=1", 2000];
   return null;
@@ -268,6 +271,158 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
   };
 }
 
+// ---------- the tournament: other strategies tried on every live window beside the board's own. Shadows only: nothing here can touch the
+// board's bet, its saved rows, its paper offers or its running tests. The rules were fixed on Dec 28, 2026, before the first window counted.
+// A shadow is judged after 7, 14, 21 and 28 days and at no other time, only on windows that opened after it was written down here.
+const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, STABLE = 12, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
+const LUCK = 0.05; // the chance of a lucky winner we accept, shared out between every strategy ever tried and its four checks
+const CALM = 0.0006; // calm: a typical 1-minute move under 0.06% of the price, the same line as the page's calm and jumpy card
+const LEAN = 0.04; // a strategy with no forecast of its own says Kalshi's middle price plus 4 points for its side: about 1.5 cents a bet after costs
+const midOf = (c) => (c.upAsk + 100 - c.downAsk) / 200, calmAt = (c) => c.move / c.spot < CALM, near01 = (p) => Math.min(0.99, Math.max(0.01, p));
+const etHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }), etDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+const etSeen = new Map(); // the hour and date in New York, worked out once for each hour
+function et(t) { const k = Math.floor(t / 36e5); let v = etSeen.get(k); if (!v) { if (etSeen.size > 9000) etSeen.clear(); etSeen.set(k, (v = { h: +etHour.format(t), day: etDay.format(t) })); } return v; }
+const hourET = (t) => et(t).h;
+// Bets when a side is worth at least this many cents more than its price and fee, going by p, the chance of Up.
+const byEdge = (c, p, least, n = () => 1) => { if (p == null) return null; const b = betAt(p, c.upAsk, c.downAsk, 0); return b && Math.round(b.edge * 100) / 100 >= least ? { p, side: b.side, n: n(b.edge) } : { p, side: null }; };
+// Takes a side for its own reason, or neither.
+const lean = (c, side) => { const m = midOf(c); return { p: side ? near01(m + (side === "up" ? LEAN : -LEAN)) : m, side }; };
+const favoriteOf = (c) => (c.upAsk > c.downAsk ? "up" : c.downAsk > c.upAsk ? "down" : null), other = (side) => side && (side === "up" ? "down" : "up");
+const logit = (p) => Math.log(near01(p) / (1 - near01(p))), halfKalshi = (c) => (c.pNew == null ? null : 1 / (1 + Math.exp(-(logit(c.pNew) + logit(midOf(c))) / 2)));
+// The first 2 minutes were a big move for this market: which way, or null.
+const bigStart = (c) => { const z = (c.spot - c.target) / (c.move * Math.sqrt(2)); return z > 1.5 ? "up" : z < -1.5 ? "down" : null; };
+// How the last three windows ended, from the targets alone: a window's closing average is the next one's target. null if one is missing.
+const lastThree = (c) => { const t = c.targets.slice(0, 4); return t.length < 4 || t.some((x) => x == null) ? null : [0, 1, 2].map((i) => (t[i] >= t[i + 1] ? "up" : "down")); };
+
+// The first is the champion, the next 12 start, and the rest wait on the bench in this order. Never edit one that has started: add a new one.
+// at: seconds into the window. run(c): {p: chance of Up, side, n: contracts}, or null if something it needs is missing.
+// when: a specialist's own windows; it is only judged, and could only run, in those. past: cents a bet on 6,257 windows, Jun 27 to Sep 3, 2026.
+const ENTRANTS = [
+  { id: "edge3", name: "3¢ rule", family: "champion", at: SNAP_AFTER, past: -3.0, why: "Our forecast beats Kalshi's price by enough to pay the costs.", run: (c) => byEdge(c, c.pUp, 3) },
+  { id: "five3", name: "3¢ at 5 minutes", family: "timing", at: 300, past: 0.7, why: "Same rule, 3 minutes later. By then our forecast has less guessing in it, and a gap to Kalshi's price is more often Kalshi being slow.", run: (c) => byEdge(c, c.pUp, 3) },
+  { id: "five6", name: "6¢ at 5 minutes", family: "timing", at: 300, past: 1.7, why: "At 5 minutes, only the biggest gaps. Small gaps are mostly noise, so fewer bets should each be better.", run: (c) => byEdge(c, c.pUp, 6) },
+  { id: "fresh3", name: "Fresh prices", family: "forecast", at: SNAP_AFTER, past: -2.1, why: "Same rule on the forecast made from our own minute prices. Price history 3 to 5 minutes old misjudges how jumpy the market is.", run: (c) => byEdge(c, c.pNew, 3) },
+  { id: "mix1", name: "Half Kalshi", family: "forecast", at: SNAP_AFTER, past: -0.2, why: "Averages our fresh forecast with Kalshi's price and asks for 1 cent. Kalshi's price is the better forecast, so only strong disagreements should be bet.", run: (c) => byEdge(c, halfKalshi(c), 1) },
+  { id: "edge6", name: "6¢ rule", family: "threshold", at: SNAP_AFTER, past: -1.3, why: "Asks for twice the gap. The champion's small gaps are mostly our own error.", run: (c) => byEdge(c, c.pUp, 6) },
+  { id: "fav", name: "Always the favorite", family: "favorite", at: SNAP_AFTER, past: -2.1, why: "People overpay for long shots, so the likelier side should win more often than its price says.", run: (c) => lean(c, favoriteOf(c)) },
+  { id: "fade3", name: "Against 3 in a row", family: "mean reversion", at: SNAP_AFTER, past: -2.6, why: "After three windows the same way, the next went the other way 53.7% of the time in two years of prices.", run: (c) => { const s = lastThree(c); return s && lean(c, s.every((x) => x === s[0]) ? other(s[0]) : null); } },
+  { id: "keepgoing", name: "With a big first move", family: "momentum", at: SNAP_AFTER, past: -2.4, why: "A first 2 minutes 1.5 times the usual move is news arriving, and Kalshi's price may not have caught up.", run: (c) => lean(c, bigStart(c)) },
+  { id: "jumpy3", name: "3¢, jumpy markets only", family: "volatility", at: SNAP_AFTER, past: 0.6, why: "When prices jump, other traders are slower to reprice. In calm markets it sits out.", run: (c) => (calmAt(c) ? { p: c.pUp, side: null } : byEdge(c, c.pUp, 3)) },
+  { id: "flow", name: "With the rush", family: "order flow", at: SNAP_AFTER, flow: true, past: null, why: "When 65% or more of the contracts bought in the last minute were on one side, those buyers know something the price doesn't show yet.",
+    run: (c) => { const f = c.flow; if (!f) return null; const all = f.up + f.down; return lean(c, all < 50 ? null : f.up / all >= 0.65 ? "up" : f.down / all >= 0.65 ? "down" : null); } },
+  { id: "size3", name: "3¢, sized by the gap", family: "sizing", at: SNAP_AFTER, past: -1.5, why: "The champion's bets, with half a contract under 5 cents of edge, one up to 8 and two above. Bigger gaps should be better bets. Averages about one contract.", run: (c) => byEdge(c, c.pUp, 3, (e) => (e < 5 ? 0.5 : e < 8 ? 1 : 2)) },
+  { id: "amfav", name: "Favorite, 6 AM to noon ET", family: "time of day", at: SNAP_AFTER, past: -2.5, why: "Our forecast has done worst from 6 AM to noon Eastern, so follow the market's favorite then instead.", when: (c) => { const h = hourET(c.close - 1); return h >= 6 && h < 12; }, run: (c) => lean(c, favoriteOf(c)) },
+  // The bench. Several are the champion with one or two settings changed: when it bets, how big a gap it asks for, which forecast it goes by, how much it bets.
+  { id: "mix5", name: "Half Kalshi at 5 minutes", family: "timing", at: 300, past: 1.1, why: "Joins the two changes that helped most in old data: betting later, and giving Kalshi's price half the say.", run: (c) => byEdge(c, halfKalshi(c), 1) },
+  { id: "hold5", name: "3¢ at 2 and at 5 minutes", family: "timing", at: 300, past: 1.0, why: "Bets at 5 minutes only if the same side was also a 3 cent bet at 2. A gap that lasts is less likely to be noise.", run: (c) => { const a = byEdge(c.first, c.first.pUp, 3), b = byEdge(c, c.pUp, 3); return b && b.side && b.side !== (a && a.side) ? { p: b.p, side: null } : b; } },
+  { id: "overshoot", name: "Fade Kalshi's overshoot", family: "order flow", at: 300, past: 0.4, why: "If Kalshi's price moved 5 points more than Bitcoin explains between 2 and 5 minutes, eager buyers pushed it too far.", run: (c) => { const d = midOf(c) - midOf(c.first) - (c.pUp - c.first.pUp); return lean(c, d > 0.05 ? "down" : d < -0.05 ? "up" : null); } },
+  { id: "fav7", name: "Favorite at 7 minutes", family: "favorite", at: LATE, past: -0.2, why: "The favorite again, once the lead has held for 7 minutes.", run: (c) => lean(c, favoriteOf(c)) },
+  { id: "five8", name: "8¢ at 5 minutes", family: "threshold", at: 300, past: 1.9, why: "Only very big gaps at 5 minutes, in case even 6 cents lets in too much noise.", run: (c) => byEdge(c, c.pUp, 8) },
+  { id: "mix5b", name: "Half Kalshi at 5 min, 3¢", family: "timing", at: 300, past: 2.3, why: "Half Kalshi at 5 minutes, asking for 3 cents: very few bets, only where our forecast disagrees most.", run: (c) => byEdge(c, halfKalshi(c), 3) },
+  { id: "size5", name: "3¢ at 5 min, sized by gap", family: "sizing", at: 300, past: 1.2, why: "Later betting, with half, one or two contracts as the gap grows.", run: (c) => byEdge(c, c.pUp, 3, (e) => (e < 5 ? 0.5 : e < 8 ? 1 : 2)) },
+  { id: "edge8", name: "8¢ rule", family: "threshold", at: SNAP_AFTER, past: 1.0, why: "At 2 minutes, only very big gaps.", run: (c) => byEdge(c, c.pUp, 8) },
+  { id: "five3f", name: "Fresh prices at 5 minutes", family: "timing", at: 300, past: 0.5, why: "Joins later betting with the fresh-price forecast.", run: (c) => byEdge(c, c.pNew, 3) },
+  { id: "pm3", name: "3¢, noon to 6 PM ET only", family: "time of day", at: SNAP_AFTER, past: -2.0, why: "The champion's best hours so far. It sits out the rest of the day.", run: (c) => { const h = hourET(c.close - 1); return h >= 12 && h < 18 ? byEdge(c, c.pUp, 3) : { p: c.pUp, side: null }; } },
+  { id: "mix3", name: "Half Kalshi, 3¢", family: "forecast", at: SNAP_AFTER, past: 0.4, why: "Half Kalshi at 2 minutes with the champion's 3 cents: rare bets on the strongest disagreements.", run: (c) => byEdge(c, halfKalshi(c), 3) },
+  { id: "fadestart", name: "Against a big first move", family: "mean reversion", at: SNAP_AFTER, past: -2.3, why: "A first 2 minutes 1.5 times the usual move is often overdone and partly comes back.", run: (c) => lean(c, other(bigStart(c))) },
+];
+const entrant = (id) => ENTRANTS.find((x) => x.id === id), CHAMPION = ENTRANTS[0].id;
+// Contracts bought on each side in the last minute, from Kalshi's public list of trades. null if there is no list.
+function flowOf(j) {
+  if (!Array.isArray(j && j.trades)) return null;
+  const f = { up: 0, down: 0 };
+  for (const x of j.trades) { const side = x.taker_outcome_side ?? x.taker_side, n = parseFloat(x.count_fp ?? x.count); if (n > 0 && !x.is_block_trade) { if (side === "yes") f.up += n; else if (side === "no") f.down += n; } }
+  return f;
+}
+// What gets saved for one strategy in one window: [chance of Up] if it passed, or [chance, side, cost with fee, contracts] if it bet.
+function pickOf(x, c) {
+  const r = x.run(c), p = r && +r.p.toFixed(4), ask = r && (r.side === "up" ? c.upAsk : r.side === "down" ? c.downAsk : null);
+  if (!r || !(p >= 0 && p <= 1)) return null;
+  return ask > 0 && ask + fee(ask) < 100 ? [p, r.side, +(ask + fee(ask)).toFixed(2), r.n ?? 1] : [p];
+}
+const centsOf = (q, up) => (q[1] ? q[3] * (((q[1] === "up") === up ? 100 : 0) - q[2]) : 0);
+// How far a strategy's stated chances sit from what happened, in points: the average gap over the five bands of the page's calibration table.
+function missOf(list) {
+  const bands = [0, 1, 2, 3, 4].map(() => [0, 0, 0]);
+  for (const [p, up] of list) { const b = bands[Math.min(4, Math.floor((Math.max(p, 1 - p) - 0.5) * 10 + 1e-9))]; b[0]++; b[1] += Math.max(p, 1 - p); b[2] += (p >= 0.5) === up ? 1 : 0; }
+  return list.length ? (100 * bands.reduce((s, b) => s + Math.abs(b[1] - b[2]), 0)) / list.length : null;
+}
+// One strategy against the champion on the same windows. list: [{close, up, calm, mine, champ}], mine and champ as saved by pickOf.
+function duel(list) {
+  const n = list.length, bets = [], byDay = {}, byBlock = {}, mood = { calm: [0, 0], jumpy: [0, 0] };
+  let mine = 0, champ = 0, sum = 0, squares = 0, contracts = 0;
+  for (const x of list) {
+    const a = centsOf(x.mine, x.up), b = centsOf(x.champ, x.up), d = a - b, m = mood[x.calm ? "calm" : "jumpy"], { h, day } = et(x.close - 1), block = Math.floor(h / 6);
+    mine += a; champ += b; sum += d; squares += d * d; m[0]++; m[1] += d;
+    byDay[day] = (byDay[day] || 0) + d; byBlock[block] = (byBlock[block] || 0) + d;
+    if (x.mine[1]) { bets.push(a / x.mine[3]); contracts += x.mine[3]; }
+  }
+  const lead = n ? sum / n : 0, sd = n > 1 ? Math.sqrt((squares - n * lead * lead) / (n - 1)) : 0, s = sumUp(bets), best = (o) => Math.max(0, ...Object.values(o));
+  return { windows: n, bets: bets.length, won: s.won, cents: r1(mine), perBet: contracts ? r1(mine / contracts) : null, give: s.give, champCents: r1(champ), lead: r1(lead, 2), z: sd > 0 ? r1(lead / (sd / Math.sqrt(n)), 2) : 0,
+    miss: r1(missOf(list.map((x) => [x.mine[0], x.up]))), champMiss: r1(missOf(list.map((x) => [x.champ[0], x.up]))), calm: [mood.calm[0], r1(mood.calm[1])], jumpy: [mood.jumpy[0], r1(mood.jumpy[1])], noBestDay: r1(sum - best(byDay)), noBestBlock: r1(sum - best(byBlock)) };
+}
+// How many times luck's usual size a lead must be, so that a strategy no better than the champion passes only this often.
+function zFor(chance) { let a = 0, b = 10; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (1 - normCdf(m) > chance) a = m; else b = m; } return b; }
+// need: the bar for one check. tries: every strategy ever started. A former champion waiting to come back is one known rival, so it has its own, lower bar.
+const barFor = (e, tries) => { const k = e.checks.length + 1; return zFor(e.back ? LUCK / (k * (k + 1)) : LUCK / (CHECKS * Math.max(1, tries))); };
+// The decision at a check. s: duel's answer.
+function ruling(e, s, need) {
+  const special = !!entrant(e.id)?.when, failed = [];
+  if (s.windows < LEAST_WINDOWS) failed.push("fewer than " + LEAST_WINDOWS + " windows");
+  if (s.bets < LEAST_BETS) failed.push("fewer than " + LEAST_BETS + " bets");
+  if (!(s.z >= need)) failed.push("lead within luck");
+  if (!(s.perBet > s.give)) failed.push("own profit within luck"); // beating a losing champion by sitting out is not enough
+  if (!special && !(s.calm[0] >= LEAST_MOOD && s.jumpy[0] >= LEAST_MOOD && s.calm[1] > 0 && s.jumpy[1] > 0)) failed.push("not ahead in both calm and jumpy markets");
+  if (!(s.noBestDay > 0)) failed.push("needs its best day");
+  if (!special && !(s.noBestBlock > 0)) failed.push("needs its best 6 hours of the day");
+  if (!(s.miss <= s.champMiss)) failed.push("stated chances less accurate");
+  if (!failed.length) return { what: "promoted", failed };
+  if (!e.back && s.windows >= LEAST_WINDOWS && s.bets >= LEAST_BETS) {
+    if (s.z <= -1 && s.miss > s.champMiss) return { what: "retired", failed, why: "clearly worse than the champion on profit and on its stated chances" };
+    if (s.perBet + s.give < 0) return { what: "retired", failed, why: "it loses by more than luck explains, so its idea is wrong" };
+  }
+  if (!e.back && e.checks.length + 1 >= CHECKS) return { what: "retired", failed, why: "no proof after 28 days" };
+  return { what: "stays", failed };
+}
+// The list of who is running. next: when the next window opens. Everyone starts there, so nobody is judged on a window seen before.
+const running = (st) => st.list.filter((e) => !e.to), champOf = (st) => st.champs[st.champs.length - 1].id, triesOf = (st) => st.list.filter((e) => !e.back).length;
+const benchOf = (st) => ENTRANTS.slice(1).filter((x) => !st.list.some((e) => e.id === x.id) && x.id !== champOf(st)).map((x) => x.id);
+function refill(st, next) { for (const id of benchOf(st)) { if (running(st).filter((e) => !e.back).length >= STABLE) break; st.list.push({ id, from: next, checks: [] }); } return st; }
+const newStable = (next) => refill({ champs: [{ id: CHAMPION, from: next }], list: [] }, next);
+// Judges everyone whose check is due. windowsOf(e, end): that strategy's windows up to end, or null while some are still unsettled. Returns true if anything changed.
+function judge(st, t, next, windowsOf) {
+  const tries = triesOf(st), champ = champOf(st), done = [];
+  for (const e of running(st)) {
+    const end = e.from + (e.checks.length + 1) * CHECK_EVERY;
+    if (t < end) continue;
+    const list = windowsOf(e, end, champ);
+    if (!list) continue;
+    const need = r1(barFor(e, tries), 2), s = duel(list), r = ruling(e, s, need);
+    done.push({ e, s, r });
+    e.checks.push({ at: end, against: champ, tries, need, ...s, what: r.what, failed: r.failed });
+  }
+  const winners = done.filter((x) => x.r.what === "promoted").sort((a, b) => b.s.z - a.s.z), top = winners.find((x) => !entrant(x.e.id)?.when);
+  for (const { e, r } of done) {
+    if (r.what === "retired") { e.to = next; e.why = r.why; }
+    else if (r.what === "promoted" && entrant(e.id)?.when) e.alongside = e.alongside ?? next; // a specialist runs beside the champion, in its own hours only
+  }
+  if (top) { // the old champion stays as a shadow, so a new one that fades can be replaced by it
+    top.e.to = next; top.e.why = "promoted to champion";
+    st.champs.push({ id: top.e.id, from: next });
+    st.list.push({ id: champ, from: next, checks: [], back: true });
+  }
+  if (done.length) refill(st, next);
+  return done.length > 0;
+}
+// The table for the report: the champion first, then everyone else by profit.
+function standings(st, t, windowsOf) {
+  const champ = champOf(st), iso = (x) => new Date(x).toISOString().slice(0, 16) + "Z", tries = triesOf(st);
+  const line = (e, s) => ({ id: e.id, name: entrant(e.id)?.name ?? e.id, since: iso(e.from), days: r1((t - e.from) / DAY), windows: s.windows, bets: s.bets, won: s.won, cents: s.cents, perBet: s.perBet, give: s.give });
+  const since = st.champs[0].from, own = { id: champ, from: since }, rest = running(st).map((e) => { const s = duel(windowsOf(e, Infinity, champ)); return { ...line(e, s), champCents: s.champCents, z: s.z, ...(e.back ? { formerChampion: true } : {}), ...(e.alongside ? { alongside: iso(e.alongside) } : {}), nextCheck: iso(e.from + (e.checks.length + 1) * CHECK_EVERY) }; });
+  const events = [...st.list.flatMap((e) => [{ t: e.from, id: e.id, what: e.back ? "stays on as a shadow" : "started" }, ...(e.to ? [{ t: e.to, id: e.id, what: e.why }] : [])])].filter((x) => x.t !== since).sort((a, b) => b.t - a.t).slice(0, 12).map((x) => ({ ...x, t: iso(x.t) }));
+  return { started: iso(since), champion: champ, shadows: rest.length, everTried: tries, leadNeeded: r1(zFor(LUCK / (CHECKS * Math.max(1, tries))), 2), bench: benchOf(st), table: [line(own, duel(windowsOf(own, Infinity, champ))), ...rest.sort((a, b) => b.cents - a.cents)], events };
+}
+
 export class BoardLog extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -276,6 +431,7 @@ export class BoardLog extends DurableObject {
     this.sql.exec("CREATE INDEX IF NOT EXISTS by_close ON rows (close)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS still_open ON rows (retry) WHERE open = 1");
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS picks (close INTEGER PRIMARY KEY, data TEXT NOT NULL)"); // what each strategy in the tournament said and bet in each window
     if (this.meta("since") != null && this.meta("ver") !== VER) { // new math: start a fresh count, and keep every old row
       this.meta("ver", VER);
       this.meta("since", this.now());
@@ -318,20 +474,77 @@ export class BoardLog extends DurableObject {
     const version = this.meta("v") || 0;
     const out = { v: version, since: this.meta("since"), missed: this.meta("missed") || 0, lastMiss: this.meta("lastMiss"), basis: basisOf(this.meta("basis"), this.now()), next: await this.ctx.storage.getAlarm() };
     if (v !== version) {
-      if (!this.kept) {
-        this.kept = new Map(this.sql.exec("SELECT data FROM rows ORDER BY close DESC LIMIT " + MOST).toArray().reverse().map((r) => { const row = JSON.parse(r.data); return [row.id, { v: version, row }]; }));
-        this.keptFrom = version;
-      }
+      this.load(version);
       out.part = !!part && v >= this.keptFrom && v < version;
       out.rows = [...this.kept.values()].filter((x) => !out.part || x.v > v).map((x) => x.row);
     }
     return out;
   }
 
+  load(version) {
+    if (this.kept) return;
+    this.kept = new Map(this.sql.exec("SELECT data FROM rows ORDER BY close DESC LIMIT " + MOST).toArray().reverse().map((r) => { const row = JSON.parse(r.data); return [row.id, { v: version, row }]; }));
+    this.keptFrom = version;
+  }
+
   // A short report worked out from every saved row, so the board can be checked without reading them all.
   async report() {
     const { rows, since, missed, lastMiss } = await this.read(-1);
-    return reportOn(rows, { t: this.now(), since, missed, lastMiss, own: this.meta("own") || [] });
+    const out = reportOn(rows, { t: this.now(), since, missed, lastMiss, own: this.meta("own") || [] });
+    try { const st = this.meta("stable"); out.tournament = st ? standings(st, this.now(), (e, end, champ) => this.windowsOf(e, end, champ)) : null; } catch (e) { out.tournament = { error: String((e && e.message) || e).slice(0, 120) }; }
+    return out;
+  }
+
+  // The whole tournament: every idea with its reason, every check ever made, and what each strategy did in the last few windows.
+  async tournament(last) {
+    await this.wake();
+    this.load(this.meta("v") || 0);
+    const st = this.meta("stable");
+    if (!st) return { started: null };
+    const status = (id) => (champOf(st) === id ? "champion" : running(st).some((e) => e.id === id) ? "running" : st.list.some((e) => e.id === id) ? "retired" : "bench"), picks = this.picks(), results = new Map([...this.kept.values()].map((x) => [x.row.close, x.row.result]));
+    return { ...standings(st, this.now(), (e, end, champ) => this.windowsOf(e, end, champ)), champions: st.champs, history: st.list, ideas: ENTRANTS.map(({ id, name, family, at, past, why }) => ({ id, name, family, status: status(id), secondsIn: at, backtestCentsPerBet: past, why })),
+      lastWindows: last ? [...picks].slice(-last).map(([close, q]) => ({ close, result: results.get(close) ?? null, q })) : [] };
+  }
+  // What every strategy did, by window, oldest first. Read from storage once and then kept in memory.
+  picks() {
+    this.seenPicks ??= new Map(this.sql.exec("SELECT close, data FROM picks ORDER BY close DESC LIMIT " + MOST).toArray().reverse().map((r) => [r.close, JSON.parse(r.data)]));
+    return this.seenPicks;
+  }
+  // Runs the tournament's strategies that act at this moment, on exactly what the board just saw, and saves what they said. It comes after
+  // the board has saved its own row, and it can never throw. What is saved is never changed afterwards.
+  async shade(row, s, seen) {
+    try {
+      const open = row.close - WINDOW, st = this.meta("stable") ?? newStable(row.close);
+      if (this.meta("stable") == null) this.meta("stable", st); // the first window to count is the next one
+      const ids = [...new Set([champOf(st), ...running(st).filter((e) => e.from <= open).map((e) => e.id)])].map(entrant).filter((x) => x && x.at === s);
+      if (st.champs[0].from > open || !ids.length) return;
+      const before = new Map(this.sql.exec("SELECT data FROM rows WHERE close >= ? AND close < ?", row.close - 4 * WINDOW, row.close).toArray().map((r) => { const x = JSON.parse(r.data); return [x.close, x.target]; }));
+      const both = { close: row.close, target: row.target, targets: [row.target, ...[1, 2, 3, 4].map((i) => before.get(row.close - i * WINDOW) ?? null)] }, c = { ...seen, ...both, first: { ...row, ...both } };
+      if (ids.some((x) => x.flow)) { const a = await get("trades/" + row.ticker + "/" + Math.floor(this.now() / 1000 - 60), this.env); try { c.flow = a.ok ? flowOf(JSON.parse(a.body)) : null; } catch { c.flow = null; } }
+      const old = this.sql.exec("SELECT data FROM picks WHERE close = ?", row.close).toArray()[0], q = old ? JSON.parse(old.data) : {};
+      for (const x of ids) { if (q[x.id]) continue; try { const r = x.when && !x.when(c) ? null : pickOf(x, c); if (r) q[x.id] = r; } catch {} }
+      this.sql.exec("INSERT OR REPLACE INTO picks (close, data) VALUES (?, ?)", row.close, JSON.stringify(q));
+      const all = this.picks();
+      all.set(row.close, q);
+      if (all.size > MOST) all.delete(all.keys().next().value);
+    } catch {}
+  }
+  // The settled windows a strategy and the champion both took part in, up to end. null if one is still unsettled and a check has to wait for it.
+  windowsOf(e, end, champ) {
+    this.load(this.meta("v") || 0);
+    const out = [], picks = this.picks();
+    for (const { row } of this.kept.values()) {
+      if (row.ver !== VER || row.close - WINDOW < e.from || row.close > end) continue;
+      const q = picks.get(row.close);
+      if (!q || !q[e.id] || !q[champ]) continue;
+      if (row.result) out.push({ close: row.close, up: row.result === "up", calm: calmAt(row), mine: q[e.id], champ: q[champ] });
+      else if (end < Infinity && this.now() < end + 6 * 60 * MIN) return null;
+    }
+    return out;
+  }
+  judgeDue() {
+    const st = this.meta("stable"), t = this.now();
+    if (st && running(st).some((e) => t >= e.from + (e.checks.length + 1) * CHECK_EVERY) && judge(st, t, closeOf(t), (e, end, champ) => this.windowsOf(e, end, champ))) this.meta("stable", st);
   }
 
   async alarm() {
@@ -342,6 +555,7 @@ export class BoardLog extends DurableObject {
     catch (e) { next = this.now() + 30e3; this.meta("why", String((e && e.message) || e).slice(0, 120)); }
     // Last, and on its own: noting the minute can never hold up or stop the logging above.
     try { next = Math.min(next, await this.ownDue()); } catch {}
+    try { this.judgeDue(); } catch {}
     this.busy = false;
     const due = this.sql.exec("SELECT MIN(retry) AS t FROM rows WHERE open = 1").toArray()[0]?.t;
     await this.ctx.storage.setAlarm(Math.max(this.now() + 1000, due == null ? next : Math.min(next, due)));
@@ -400,6 +614,7 @@ export class BoardLog extends DurableObject {
       this.meta("seen", close);
       this.meta("why", "");
       this.changed(row);
+      await this.shade(row, SNAP_AFTER, row);
       return nextWindow;
     } catch (e) {
       this.meta("why", String((e && e.message) || e).slice(0, 120));
@@ -460,6 +675,7 @@ export class BoardLog extends DurableObject {
         if (offer) row.offers = [...(row.offers || []), offer];
         this.sql.exec("UPDATE rows SET data = ? WHERE id = ?", JSON.stringify(row), rec.id);
         this.changed(row);
+        await this.shade(row, s, row.looks[row.looks.length - 1]);
       } catch { return this.now() + 15e3; }
     }
     return close + LOOKS[0] * 1000;
@@ -576,6 +792,14 @@ async function handle(request, env) {
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 
+  // The tournament in full. ?last=96 adds what every strategy did in the last 96 windows.
+  if (path === "/tournament") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    const last = parseInt(url.searchParams.get("last"), 10);
+    try { return json(await logger(env).tournament(last > 0 ? Math.min(last, 700) : 0)); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
   // Everything the board needs for one refresh, in one request.
   if (path === "/feed/all") {
     const routes = { coinbase: "coinbase", kraken: "kraken", bitstamp: "bitstamp", markets: "markets" };
@@ -588,7 +812,7 @@ async function handle(request, env) {
   }
 
   // One feed at a time, in the source's own format.
-  if (path.startsWith("/feed/")) {
+  if (path.startsWith("/feed/") && !path.startsWith("/feed/trades/")) { // the trade list is only for the tournament
     const a = await get(path.slice(6), env);
     if (a.ok) return new Response(a.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     return json({ error: a.err }, a.err === "unknown feed" ? 404 : 502);
