@@ -1,14 +1,14 @@
 // The "Profit at other thresholds" card, checked against sums done by hand.
-import { load, ok, finish, browser } from "./lib.mjs";
+import { load, ok, finish, browser, PLAIN } from "./lib.mjs";
 const W = await load("PAGE"), b = await browser(), T = 1815236100000;
 const row = (i, pUp, upAsk, downAsk, pick, cost, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: T - i * 9e5, loggedAt: T - i * 9e5 - 78e4, pUp, upAsk, downAsk, pick, cost, edge: pick ? 3 : null, result,
   pnl: pick && result ? (pick === result ? 100 : 0) - cost : null, source: "cloud", ver: 2, spot: 90000, target: 90000, basis: 0, basisN: 0, move: 20, ...more });
 async function open(rows, width = 390) {
-  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: T + 6e4 });
+  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(PLAIN); await p.clock.install({ time: T + 6e4 });
   await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
     if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: T - 9e7, missed: 0, basis: { v: 0, n: 0 }, next: T + 9e4, rows } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
   await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150);
-  return { p, errs, table: () => p.$$eval("#barRows tr", (x) => x.map((y) => [...y.children].map((z) => z.textContent))) };
+  return { p, errs, table: () => p.$$eval("#barRows tr", (x) => x.map((y) => [...y.children].map((z) => plain(z)))) };
 }
 const rows = [
   row(1, 0.60, 50, 51, "up", 52, "up"),       // edge 8, won: +48
@@ -47,7 +47,7 @@ await x.p.selectOption("#barPick", "near"); c = await card();
 ok("the favorite up to 55¢ matches a hand count", c[0].slice(0, 4).join() === "6,4,1 of 4,−113.0¢" && c[1].join("|") === "Down 53¢ –|Down 53¢ −53¢|Up 54¢ −54¢|Pass no bet|Down 53¢ −53¢|Down 53¢ +47¢", JSON.stringify(c));
 ok("it is labeled as a what-if, and points to the fair test", /really bets by the 3¢ rule.*only when it costs 55¢ or less.*Near coin flips.*fair test/.test(await x.p.textContent("#whatIf")) && c[0][5] === first[0][5]);
 await x.p.selectOption("#barPick", "fav");
-ok("the favorite on both cards matches the $1,000 card's bets", (await x.p.$$eval("#growRows tr", (e) => e.map((y) => y.children[0].textContent).find((y) => /favorite/.test(y)))) === "Always the favorite5 bets");
+ok("the favorite on both cards matches the $1,000 card's bets", (await x.p.$$eval("#growRows tr", (e) => e.map((y) => plain(y.children[0])).find((y) => /favorite/.test(y)))) === "Always the favorite5 bets");
 await x.p.evaluate(() => document.getElementById("copyCsv").click()); await x.p.waitForTimeout(60); ok("the CSV keeps the real bets", (await x.p.inputValue("#csvOut")).split("\n").filter((l) => /,up,52,/.test(l)).length === 3);
 ok("saved rows are untouched", (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === kept);
 await x.p.selectOption("#barPick", "3"); ok("going back restores the scorecard", JSON.stringify(await card()) === JSON.stringify(first)); await x.p.selectOption("#barPick", "2");

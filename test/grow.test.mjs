@@ -1,14 +1,14 @@
 // The "If you had started with $1,000" card, checked against sums done by hand.
-import { load, ok, finish, browser } from "./lib.mjs";
+import { load, ok, finish, browser, PLAIN } from "./lib.mjs";
 const W = await load("PAGE"), b = await browser(), T = 1815236100000;
 const row = (i, pUp, upAsk, downAsk, pick, cost, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: T - i * 9e5, loggedAt: T - i * 9e5 - 78e4, pUp, upAsk, downAsk, upSize: 5000, downSize: 5000, pick, cost, edge: pick ? 3 : null, result,
   pnl: pick && result ? (pick === result ? 100 : 0) - cost : null, source: "cloud", ver: 2, spot: 90000, target: 90000, basis: 0, basisN: 0, move: 20, ...more });
 async function open(rows, width = 390) {
-  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: T + 6e4 });
+  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(PLAIN); await p.clock.install({ time: T + 6e4 });
   await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
     if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: T - 9e7, missed: 0, basis: { v: 0, n: 0 }, next: T + 9e4, rows } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
   await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150);
-  return { p, errs, table: () => p.$$eval("#growRows tr", (x) => Object.fromEntries(x.map((y) => [y.children[0].firstChild.textContent, [y.children[0].lastChild.textContent, y.children[1].firstChild.textContent, y.children[2].textContent].join(" ")]))) };
+  return { p, errs, table: () => p.$$eval("#growRows tr", (x) => Object.fromEntries(x.map((y) => [y.children[0].firstChild.textContent, [plain(y.children[0].querySelector("small")), y.children[1].firstChild.textContent, y.children[2].textContent].join(" ")]))) };
 }
 // Oldest first: up wins, up loses, then three downs in a row (the last at 40 cents for Down), then an up.
 // $100 at 50 cents: 193 contracts cost 9650 + fee ceil(337.75) = 9988, and 194 would cost 10040. A win pays 19300, so +93.12; a loss is -99.88.
@@ -27,8 +27,8 @@ ok("a share of the balance follows the balance", t["Edge 3¢+ (now)"] === "2 bet
 ok("other sizes and strategies are offered", (await x.p.$$("#sizePick option")).length === 8 && Object.keys(t).length === 11);
 ok("the note counts settled windows", /^Replays the 5 settled windows/.test(await x.p.textContent("#growNote")));
 // The line graph under the same menu. Oldest first, 10% of the balance: 1000, up to 1093, down to 984, then no more bets.
-const legend = () => x.p.$$eval("#growLegend div", (d) => Object.fromEntries(d.map((y) => [y.children[1].textContent, y.children[2].textContent])));
-const rates = () => x.p.$$eval("#growLegend div", (d) => d.map((y) => y.children[1].textContent + " " + y.children[3].textContent + " " + y.children[3].className));
+const legend = () => x.p.$$eval("#growLegend div", (d) => Object.fromEntries(d.map((y) => [plain(y.children[1]), y.children[2].textContent])));
+const rates = () => x.p.$$eval("#growLegend div", (d) => d.map((y) => plain(y.children[1]) + " " + y.children[3].textContent + " " + y.children[3].className));
 let g = await legend(); ok("the graph ends where the table does", Object.keys(g).length === 6 && Object.entries(g).every(([k, v]) => t[k].includes(" " + v + " ")) && (await x.p.textContent("#growWhen")) === "Balance now", JSON.stringify(g));
 ok("one line per strategy, plus dots", (await x.p.$$("#growChart polyline")).length === 6 && (await x.p.$$("#growChart circle")).length === 6);
 await x.p.focus("#growChart"); for (let i = 0; i < 4; i++) await x.p.keyboard.press("ArrowLeft"); g = await legend();

@@ -1,14 +1,14 @@
 // The near coin flips card: the favorite, only at 55¢ or less, from a fixed start, judged on its first 500 bets. Checked against sums done by hand.
-import { load, ok, finish, browser } from "./lib.mjs";
+import { load, ok, finish, browser, PLAIN } from "./lib.mjs";
 const W = await load("PAGE"), b = await browser(), M = 9e5, FROM = Date.parse("2026-12-27T20:00:00Z"), ADD = FROM + 1500 * M;      // the first window that counts opens at FROM
 // i: how many windows after the start this one opens. i = 0 is the first that counts, -1 the last that doesn't.
 const row = (i, upAsk, downAsk, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: FROM + (i + 1) * M, loggedAt: FROM + i * M + 12e4, pUp: 0.5, upAsk, downAsk, pick: null, cost: null, edge: null, result, pnl: null, source: "cloud", ver: 2, spot: 90000, target: 90000, basis: 0, basisN: 0, move: 20, ...more });
 async function open(rows, { width = 390, now = ADD } = {}) {
-  const p = await b.newPage({ viewport: { width, height: 900 }, timezoneId: "America/New_York", locale: "en-US" }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: now });
+  const p = await b.newPage({ viewport: { width, height: 900 }, timezoneId: "America/New_York", locale: "en-US" }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(PLAIN); await p.clock.install({ time: now });
   await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
     if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: FROM - 9e7, missed: 0, basis: { v: 0, n: 0 }, next: now + 9e4, rows } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
   await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150);
-  return { p, errs, card: () => p.isVisible("#coinCard"), note: async () => (await p.textContent("#coinNote")).replace(/\u202f/g, " "), nums: () => p.$$eval("#coinCard .stats > div", (x) => x.map((y) => [...y.children].slice(1).map((z) => z.textContent).join("")).join(" | ")) };
+  return { p, errs, card: () => p.isVisible("#coinCard"), note: async () => (await p.textContent("#coinNote")).replace(/\u202f/g, " "), nums: () => p.$$eval("#coinCard .stats > div:not(.rate)", (x) => x.map((y) => [...y.children].slice(1).map((z) => z.textContent).join("")).join(" | ")) };
 }
 // Costs with the 2¢ fee: 52+2=54 won +46; 55+2=57 lost -57; Down 53+2=55 won +45. Sum +34, average +11.3, needed 166/3 = 55.3%.
 let x = await open([row(0, 52, 49, "up"), row(3, 55, 46, "down"), row(4, 48, 53, "down"),

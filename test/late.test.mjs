@@ -1,5 +1,5 @@
 // The 7-minute look, and the card that compares buying the favorite at 2 and at 7 minutes. Checked against sums done by hand.
-import { load, ok, finish, storage, browser } from "./lib.mjs";
+import { load, ok, finish, storage, browser, PLAIN } from "./lib.mjs";
 const J = JSON.stringify, W = await load("PAGE");
 // ---- saving it: one window through the logger, with prices that move
 const C = Date.parse("2027-07-10T16:15:00Z"), op = C - 9e5, RD = Date, real = globalThis.fetch; let T = op + 500, ask = ["0.50", "0.52"], down = false;
@@ -29,11 +29,11 @@ const b = await browser(), N = 1815236100000;
 const seven = (upAsk, downAsk) => ({ looks: [{ s: 300, t: 0, spot: 90000, basis: 0, move: 20, pUp: 0.5, upAsk: 50, downAsk: 51, pOld: 0.5, behind: 0 }, { s: 420, t: 0, spot: 90001, basis: 0, move: 21, pUp: 0.6, upAsk, downAsk, pOld: 0.61, behind: 0 }] });
 const row = (i, upAsk, downAsk, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: N - i * 9e5, loggedAt: N - i * 9e5 - 78e4, pUp: 0.5, upAsk, downAsk, pick: null, cost: null, edge: null, result, pnl: null, source: "cloud", ver: 2, spot: 90000, target: 90000, basis: 0, basisN: 0, move: 20, ...more });
 async function open(rows, width = 390) {
-  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: N + 6e4 });
+  const p = await b.newPage({ viewport: { width, height: 900 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(PLAIN); await p.clock.install({ time: N + 6e4 });
   await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
     if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: N - 9e7, missed: 0, basis: { v: 0, n: 0 }, next: N + 9e4, rows } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
   await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150);
-  return { p, errs, shown: () => p.isVisible("#lateCard"), note: () => p.textContent("#lateNote"), table: () => p.$$eval("#lateRows tr", (x) => x.map((y) => [...y.children].map((z) => z.textContent).join("|")).join(" ; ")) };
+  return { p, errs, shown: () => p.isVisible("#lateCard"), note: () => p.textContent("#lateNote"), table: () => p.$$eval("#lateRows tr", (x) => x.map((y) => [...y.children].map((z) => plain(z)).join("|")).join(" ; ")) };
 }
 // 2 minutes: Up 60+2=62 won +38; Down 55+2=57 lost -57; Up 70+2=72 won +28. Sum +9, average +3.0.
 // 7 minutes: Up 80+2=82 won +18; Up 65+2=67 won +33 (the favorite had changed sides); Up 90+1=91 won +9. Sum +60, average +20.0. Difference +17.0.
@@ -55,7 +55,7 @@ ok("fits a small phone", await x.p.evaluate(() => document.documentElement.scrol
 x = await open([row(0, 60, 41, null, seven(80, 21)), row(1, 60, 41, "up")]); ok("waits for the first one to settle", (await x.shown()) && /^Waiting for the first window/.test(await x.note()) && (await x.table()) === ""); await x.p.close();
 x = await open([row(1, 60, 41, "up")]); ok("hidden until a 7-minute price is saved", !(await x.shown()) && !x.errs.length, x.errs.join()); await x.p.close();
 // ---- the same two moments, only at 55¢ or less. FROM: when the first window that counts opens.
-const FROM = Date.UTC(2026, 11, 28, 21, 15), near = (x) => x.p.$$eval("#nearRows tr", (e) => e.map((y) => [...y.children].map((z) => z.textContent).join("|")).join(" ; "));
+const FROM = Date.UTC(2026, 11, 28, 21, 15), near = (x) => x.p.$$eval("#nearRows tr", (e) => e.map((y) => [...y.children].map((z) => plain(z)).join("|")).join(" ; "));
 // 2 minutes: a Up 52+2, won +46; b 60, too dear; c Down 54+2, won +44; d Up 55+2, lost -57; e 56, too dear. 2 of 3, +33, average +11.0.
 // 7 minutes: a Up 54+2, won +44; b Down 53+2, lost -55; c 70, too dear; d Up 55+2, lost -57; e 55.5, too dear. 1 of 3, -68, average -22.7. Difference -33.7.
 const set = [row(1, 52, 49, "up", seven(54, 47)), row(2, 60, 41, "up", seven(48, 53)), row(3, 47, 54, "down", seven(70, 31)), row(4, 55, 46, "down", seven(55, 46)), { ...row(5, 56, 45, "up", seven(45.5, 55.5)), close: FROM + 9e5 },

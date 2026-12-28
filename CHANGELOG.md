@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: the share won so far and the trend, on every card
+
+John asked for a current percentage and a trending percentage for each strategy. "Won" is the share of all its settled bets a strategy has won. "Trend" is the share of its last 20, with an arrow up or down against the share so far; it shows from the 21st bet. They are on the $1,000 graph's list (following the point being looked at) and its table, the scorecard, the thresholds, calm vs. jumpy, near coin flips, both 2 vs. 7 minute cards and the lower offers (sure fills only).
+
+Twenty bets swing widely on luck, so the page says so, and says that a high share isn't profit by itself. Page only: worked out from the saved windows. No bet, saved row, running test or rule changes. `test/rate.test.mjs` recounts every number from the rules.
+
 ## 2026-12-28: correction to the past figures for the 55¢ test
 
 The past figures in the entry below left out favorites priced at exactly 55 cents on the Up side: a rounding slip in the script that counted them. Recounted on the same 6,257 windows: 7 minutes +1.0¢ ± 4.0 a bet (590 bets; halves +0.1 and +2.0), 2 minutes -3.9 ± 2.6 (1,450 bets), 5 minutes -0.6, 10 minutes -4.4. September, 7 minutes: -8.2 ± 14.1 (49 bets). 7 is still the best of the four minutes tried and still unproven. The board and the demo bot round prices before comparing them, so no live bet, saved row, test or rule was affected, and none changes.

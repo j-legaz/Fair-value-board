@@ -18,5 +18,7 @@ export function storage(seen = () => {}) {
 let bad = 0;
 export const ok = (name, good, detail = "") => { if (!good) bad++; console.log(good ? "PASS" : "FAIL", name, good ? "" : detail); };
 export const finish = () => { console.log(bad + " failed"); process.exit(bad ? 1 : 0); };
+// Runs in the page. plain(e): its text without the shares won and trends (class "rate"), which rate.test.mjs checks.
+export const PLAIN = () => { window.plain = (e) => { const c = e.cloneNode(true); c.querySelectorAll(".rate").forEach((x) => x.remove()); return c.textContent; }; };
 // Needs Playwright with Chromium. Claude's cloud workspace has both; on a computer: npm install playwright && npx playwright install chromium
 export const browser = () => createRequire(import.meta.url)("playwright").chromium.launch();

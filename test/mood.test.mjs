@@ -1,15 +1,15 @@
 // The "Calm vs. jumpy markets" card, checked against sums done by hand.
-import { load, ok, finish, browser } from "./lib.mjs";
+import { load, ok, finish, browser, PLAIN } from "./lib.mjs";
 const W = await load("PAGE"), b = await browser(), FROM = Date.UTC(2026, 11, 24, 21), T = FROM + 6 * 9e5;
 // i: windows before the newest one. Windows 0 to 6 close from Dec 24, 4:00 PM New York time on.
 const row = (i, move, pUp, upAsk, downAsk, pick, cost, result, more = {}) => ({ id: "KXBTC15M-T" + i, ticker: "KXBTC15M-T" + i, close: T - i * 9e5, loggedAt: T - i * 9e5 - 78e4, pUp, upAsk, downAsk, pick, cost, edge: pick ? 3 : null, result,
   pnl: pick && result ? (pick === result ? 100 : 0) - cost : null, source: "cloud", ver: 2, spot: 50000, target: 50000, basis: 0, basisN: 0, move, ...more });
 async function open(rows, width = 390) {
-  const c = await b.newContext({ viewport: { width, height: 900 }, timezoneId: "America/New_York" }), p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: T + 6e4 });
+  const c = await b.newContext({ viewport: { width, height: 900 }, timezoneId: "America/New_York" }), p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(PLAIN); await p.clock.install({ time: T + 6e4 });
   await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
     if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: T - 9e7, missed: 0, basis: { v: 0, n: 0 }, next: T + 9e4, rows } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
   await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150);
-  return { p, errs, table: () => p.$$eval("#moodRows tr", (x) => x.map((y) => [...y.children].map((z) => [z.firstChild, ...z.querySelectorAll("small")].map((q) => q.textContent).join("/")).join(" | "))) };
+  return { p, errs, table: () => p.$$eval("#moodRows tr", (x) => x.map((y) => [...y.children].map((z) => [z.firstChild, ...z.querySelectorAll("small:not(.rate)")].map((q) => q.textContent).join("/")).join(" | "))) };
 }
 const rows = [
   row(0, 90, 0.90, 50, 51, "up", 52, null),          // not settled yet, but it is the latest window
