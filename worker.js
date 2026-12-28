@@ -522,6 +522,7 @@ export class BoardLog extends DurableObject {
       const both = { close: row.close, target: row.target, targets: [row.target, ...[1, 2, 3, 4].map((i) => before.get(row.close - i * WINDOW) ?? null)] }, c = { ...seen, ...both, first: { ...row, ...both } };
       if (ids.some((x) => x.flow)) { const a = await get("trades/" + row.ticker + "/" + Math.floor(this.now() / 1000 - 60), this.env); try { c.flow = a.ok ? flowOf(JSON.parse(a.body)) : null; } catch { c.flow = null; } }
       const old = this.sql.exec("SELECT data FROM picks WHERE close = ?", row.close).toArray()[0], q = old ? JSON.parse(old.data) : {};
+      if (c.flow) q.$flow ??= [Math.round(c.flow.up), Math.round(c.flow.down)]; // contracts bought on each side in the last minute, kept so the order-flow idea can be checked
       for (const x of ids) { if (q[x.id]) continue; try { const r = x.when && !x.when(c) ? null : pickOf(x, c); if (r) q[x.id] = r; } catch {} }
       this.sql.exec("INSERT OR REPLACE INTO picks (close, data) VALUES (?, ?)", row.close, JSON.stringify(q));
       const all = this.picks();

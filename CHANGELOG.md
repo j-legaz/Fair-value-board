@@ -22,7 +22,9 @@ Evidence for the rules, from replaying 6,257 windows (Jun 27 to Sep 3, 2026) wit
 
 Cents a bet on those windows (nobody clears luck; the champion -3.0): 3 cents at 5 minutes +0.7, 6 cents at 5 minutes +1.7, fresh prices -2.1, half Kalshi -0.2, 6 cent rule -1.3, favorite -2.1, against 3 in a row -2.6, with a big first move -2.4, jumpy only +0.6, sized by the gap -1.5, favorite 6 AM to noon -2.5. The order-flow idea could not be tried on old data. Tried and left out: the hour's trend (-4.7), following Kalshi's 2 to 5 minute move (-5.0), calm 3 cents with jumpy favorite (-3.5), favorite's side only (-3.9), 3 cents at 7 (-1.6) and 10 minutes (-2.2), 6 cents at 10 (-2.5), half Kalshi at 7 (-1.3), calm only (-3.4), midnight to 6 AM (-2.6), against a first move in the morning (-3.2).
 
-Checks: 48 new ones. In four simulated hours the board's rows are the same to the last digit with and without the tournament.
+Added half an hour after it went live: each window keeps how many contracts were bought on each side in the last minute, so an empty trade list can't be mistaken for a quiet market. No strategy changed.
+
+Checks: 49 new ones. In four simulated hours the board's rows are the same to the last digit with and without the tournament.
 
 ## 2026-12-28: our own minute prices, a second forecast beside the current one, and a short report
 
