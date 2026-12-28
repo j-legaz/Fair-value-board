@@ -263,7 +263,7 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
     tests: {
       freshPrices: { windows: fresh.length, goal: FRESH_GOAL, currentError: errorOf(fresh, (x) => x.a), freshError: errorOf(fresh, (x) => x.b), kalshiError: errorOf(fresh, (x) => x.k), t: compare(fresh, (x) => x.b, (x) => x.a) },
       favoriteAt55orLess: { goal: COIN_GOAL, ...sumUp(done.filter((r) => r.close - WINDOW >= COIN_FROM && r.upAsk != null && r.downAsk != null && Math.max(r.upAsk, r.downAsk) <= COIN).map((r) => pnl(r, "fav")).filter((x) => x != null).slice(0, COIN_GOAL)) },
-      favoriteAt7Minutes: { goal: LATE_GOAL, ...run(done.filter((r) => [SNAP_AFTER, LATE].every((s) => { const l = at(r, s), b = l && betAt(l.pUp, l.upAsk, l.downAsk, "fav"); return b && b.cost < 100; })), "fav", LATE) },
+      favoriteAt7Minutes: { goal: LATE_GOAL, ...run(done.filter((r) => [SNAP_AFTER, LATE].every((s) => { const l = at(r, s), b = l && betAt(l.pUp, l.upAsk, l.downAsk, "fav"); return b && b.cost < 100; })).slice(0, LATE_GOAL), "fav", LATE) },
     },
   };
 }

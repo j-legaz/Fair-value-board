@@ -27,4 +27,7 @@ const page = new Function("rows", cut("//<model>", "//</model>") + "\nconst S = 
 const big = W.reportOn(many, { t: T, own: [] }), same = (x, p) => x.bets === p.n && x.won === p.won && Math.abs(x.cents - p.total) < 0.051 && Math.abs(x.give - p.range) < 0.051;
 ok("totals match the page's cards", same(big.allTime.edge3, page.three) && same(big.allTime.anyEdge, page.any) && same(big.allTime.favorite, page.fav) && same(big.tests.favoriteAt55orLess, { ...page.coin }) && page.coin.n > 5, JSON.stringify([big.allTime, page.three, page.any, page.fav, page.coin, big.tests.favoriteAt55orLess]).slice(0, 900));
 ok("the 7-minute test matches the page's card", big.tests.favoriteAt7Minutes.bets === page.late.n && big.tests.favoriteAt7Minutes.won === page.late.late.won && Math.abs(big.tests.favoriteAt7Minutes.perBet - page.late.late.avg) < 0.051, JSON.stringify([big.tests.favoriteAt7Minutes, page.late]));
+// Past its goal, a test keeps only its first windows, whatever order the rows come in.
+{ const look = (x) => ({ s: 420, pUp: 0.6, upAsk: x, downAsk: 101 - x }), lots = [...Array(3010)].map((_, i) => ({ ...row(i, 0.6, 60, i < 10 ? "down" : "up"), looks: [look(60)] })), r = W.reportOn(lots, { t: T, own: [] }).tests.favoriteAt7Minutes, b = W.reportOn([...lots].reverse(), { t: T, own: [] }).tests.favoriteAt7Minutes;
+  ok("the 7-minute test stops at its first 3,000 windows", r.bets === 3000 && r.won === 3000 && JSON.stringify(r) === JSON.stringify(b), JSON.stringify([r, b])); }
 finish();

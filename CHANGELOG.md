@@ -11,6 +11,8 @@ Dated entries only. Nothing here or in the log is edited after the fact; a mista
 - New address, `/stats`: health, results, error by minute and the running tests in one short answer, worked out from the saved rows. Read only. On the 517 windows settled by Dec 28, 7:45 AM ET it matches the board: 3 cent rule 51 of 85, -207.3 cents; any edge 130 of 245, -879.9; favorite 351 of 517, +939.1.
 - About 120 more requests an hour, shared by the three exchanges.
 
+Later the same day: in the short report, the 7-minute test now stops at its first 3,000 windows, as the page's card always has. Report only; one new check, which fails without the fix.
+
 ## 2026-12-27: a 12 hour time frame in the $1,000 card
 
 - New 12H button between 6H and 1D, working like the others: counted back from the newest settled window, starting over at $1,000. No saved row, forecast or bet is changed.
