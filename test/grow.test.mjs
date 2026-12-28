@@ -20,15 +20,17 @@ let x = await open(rows); await x.p.selectOption("#sizePick", "f100"); let t = a
 ok("two bets match a hand count", t["Edge 3¢+ (now)"] === "2 bets $993 −$100", JSON.stringify(t)); // 1000 + 93.12 - 99.88 = 993.24
 ok("a strategy that never bets keeps its $1,000", t["Edge 10¢+"] === "0 bets $1,000 $0", t["Edge 10¢+"]);
 ok("never buys more than were on offer", t["Against 3 in a row"] === "1 bet $1,048 $0", t["Against 3 in a row"]); // 100 at 50: 5000 + 175 = 5175, pays 10000, so +48.25
+// Down at 51 cents is the favorite in three windows, at 60 and 61 it costs too much. 189 contracts cost 9639 + ceil(330.62) = 9970: lost, won (+89.30), lost.
+ok("the favorite at 55¢ or less matches a hand count", t["Favorite up to 55¢"] === "3 bets $890 −$110" && t["Always the favorite"].startsWith("5 bets "), JSON.stringify([t["Favorite up to 55¢"], t["Always the favorite"]]));
 await x.p.selectOption("#sizePick", "p10"); t = await x.table(); // the second stake is 10% of 1093.12: 211 contracts cost 10550 + 370 = 10920
 ok("a share of the balance follows the balance", t["Edge 3¢+ (now)"] === "2 bets $984 −$109", t["Edge 3¢+ (now)"]);
-ok("other sizes and strategies are offered", (await x.p.$$("#sizePick option")).length === 8 && Object.keys(t).length === 10);
+ok("other sizes and strategies are offered", (await x.p.$$("#sizePick option")).length === 8 && Object.keys(t).length === 11);
 ok("the note counts settled windows", /^Replays the 5 settled windows/.test(await x.p.textContent("#growNote")));
 // The line graph under the same menu. Oldest first, 10% of the balance: 1000, up to 1093, down to 984, then no more bets.
 const legend = () => x.p.$$eval("#growLegend div", (d) => Object.fromEntries(d.map((y) => [y.children[1].textContent, y.children[2].textContent])));
 const rates = () => x.p.$$eval("#growLegend div", (d) => d.map((y) => y.children[1].textContent + " " + y.children[3].textContent + " " + y.children[3].className));
-let g = await legend(); ok("the graph ends where the table does", Object.keys(g).length === 5 && Object.entries(g).every(([k, v]) => t[k].includes(" " + v + " ")) && (await x.p.textContent("#growWhen")) === "Balance now", JSON.stringify(g));
-ok("one line per strategy, plus dots", (await x.p.$$("#growChart polyline")).length === 5 && (await x.p.$$("#growChart circle")).length === 5);
+let g = await legend(); ok("the graph ends where the table does", Object.keys(g).length === 6 && Object.entries(g).every(([k, v]) => t[k].includes(" " + v + " ")) && (await x.p.textContent("#growWhen")) === "Balance now", JSON.stringify(g));
+ok("one line per strategy, plus dots", (await x.p.$$("#growChart polyline")).length === 6 && (await x.p.$$("#growChart circle")).length === 6);
 await x.p.focus("#growChart"); for (let i = 0; i < 4; i++) await x.p.keyboard.press("ArrowLeft"); g = await legend();
 ok("stepping back shows the balance after the first window", g["Edge 3¢+ (now)"] === "$1,093" && /^Balance at /.test(await x.p.textContent("#growWhen")) && (await x.p.isVisible("#growNow")), JSON.stringify(g));
 ok("the return follows the point being looked at", (await rates())[0] === "Edge 3¢+ (now) +9.3% win", (await rates()).join());

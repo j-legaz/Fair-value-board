@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: "Favorite up to 55¢" on the $1,000 graph
+
+John asked for the near coin flips bet on the graph. It is the sixth line, and the eleventh row of the table under it: the favorite, 2 minutes in, only when it costs 55 cents or less, on every saved window like the other lines. The windows before Dec 27, 3:00 PM ET gave us the idea, so the line flatters it, and the note says so; the "Near coin flips" card is still the only fair test, with its rules, start and goal unchanged. Page only: nothing logged or bet changes. The sixth color was checked against the other five in light and dark.
+
 ## 2026-12-28: Kalshi's new address for data requests
 
 Kalshi split its service on Dec 24, 2026. Orders stay at `external-api.kalshi.com`; every data request belongs at `external-api-read.kalshi.com`. The older address stops answering data requests on Jan 14, 2027, at 3:00 AM ET (https://docs.kalshi.com/changelog). The demo site made the same switch today, which stopped John's demo bot with "code 410".
