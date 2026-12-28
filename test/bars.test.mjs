@@ -31,7 +31,7 @@ ok("no range for a few bets", t[0][3] === "−6.5¢too few", t[0][3]);
 const card = () => x.p.evaluate(() => [["sN", "sBets", "sWin", "sTotal", "sPnl", "sBrier"].map((i) => document.getElementById(i).textContent), [...document.querySelectorAll("#logRows tr")].map((y) => [2, 4].map((k) => y.children[k].textContent).join(" "))]);
 const kept = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), first = await card();
 ok("the menu starts at the threshold in use", (await x.p.inputValue("#barPick")) === "3" && !(await x.p.isVisible("#whatIf")) && first[0].join() === "6,2,1 of 2,−4.0¢,−2.0¢," + first[0][5]);
-ok("the menu and the table offer the same thresholds", (await x.p.$$eval("#barPick option", (o) => o.map((y) => y.textContent).join())) === t.map((y) => y[0]).join());
+ok("the menu offers the table's thresholds, and the favorite up to 55¢", (await x.p.$$eval("#barPick option", (o) => o.map((y) => y.textContent).join())) === [...t.map((y) => y[0]), "Favorite up to 55¢"].join());
 await x.p.selectOption("#barPick", "2"); let c = await card();
 ok("2¢ matches a hand count", c[0].join() === "6,3,2 of 3,+28.0¢,+9.3¢," + first[0][5], c[0].join());
 ok("each window shows that threshold's bet", c[1].join("|") === "Up 52¢ –|Up 52¢ +48¢|Pass no bet|Down 68¢ +32¢|Pass no bet|Up 52¢ −52¢", c[1].join("|"));
@@ -41,6 +41,11 @@ await x.p.selectOption("#barPick", "10"); c = await card(); ok("a threshold with
 await x.p.selectOption("#barPick", "fav"); c = await card();
 ok("the favorite on the scorecard matches a hand count", c[0].join() === "6,5,2 of 5,−81.0¢,−16.2¢," + first[0][5] && c[1].join("|") === "Down 53¢ –|Down 53¢ −53¢|Up 54¢ −54¢|Down 68¢ +32¢|Down 53¢ −53¢|Down 53¢ +47¢", JSON.stringify(c));
 ok("the favorite is labeled as a what-if", /really bets by the 3¢ rule.*always buying the favorite/.test(await x.p.textContent("#whatIf")) && (await x.p.isVisible("#whatIf")));
+// Up to 55¢ leaves out the window where the favorite asked 66: Down lost, Up lost, Down lost, Down won. -53 -54 -53 +47 = -113.
+await x.p.selectOption("#barPick", "near"); c = await card();
+ok("the favorite up to 55¢ matches a hand count", c[0].slice(0, 4).join() === "6,4,1 of 4,−113.0¢" && c[1].join("|") === "Down 53¢ –|Down 53¢ −53¢|Up 54¢ −54¢|Pass no bet|Down 53¢ −53¢|Down 53¢ +47¢", JSON.stringify(c));
+ok("it is labeled as a what-if, and points to the fair test", /really bets by the 3¢ rule.*only when it costs 55¢ or less.*Near coin flips.*fair test/.test(await x.p.textContent("#whatIf")) && c[0][5] === first[0][5]);
+await x.p.selectOption("#barPick", "fav");
 ok("the favorite on both cards matches the $1,000 card's bets", (await x.p.$$eval("#growRows tr", (e) => e.map((y) => y.children[0].textContent).find((y) => /favorite/.test(y)))) === "Always the favorite5 bets");
 await x.p.evaluate(() => document.getElementById("copyCsv").click()); await x.p.waitForTimeout(60); ok("the CSV keeps the real bets", (await x.p.inputValue("#csvOut")).split("\n").filter((l) => /,up,52,/.test(l)).length === 3);
 ok("saved rows are untouched", (await x.p.evaluate(() => JSON.stringify(fvb.S.rows))) === kept);

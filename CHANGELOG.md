@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: "Favorite up to 55¢" on the scorecard
+
+John asked for it. It is the last choice in the scorecard's menu: the favorite, 2 minutes in, only when it costs 55 cents or less, on every saved window. A what-if like the others; the note under the menu says the early windows gave us the idea and points to "Near coin flips", which stays the only fair test. The board still bets by the 3¢ rule, and no saved row, forecast, bet or test changes.
+
+Two fixes to the who-moves-first measurement, after its first live reading: Kalshi's trades are read up to 6 pages deep (one page of 1,000 covered too little), and when a source can't be read the reason is saved. Binance gave no answer in the first reading.
+
 ## 2026-12-28: who moves first, by the second
 
 John's indicator study asks which exchange leads and by how many seconds. No public archive keeps Kalshi and the exchanges by the second, so the board now measures it: twice a window (7:20 and 10:40 in) it reads the last 2.5 minutes of trades on Coinbase, Binance, Kraken, Bitstamp and Kalshi, lines them up second by second, and saves how well each pair matches at every delay from 10 seconds before to 10 after. Results at `/lead`. It stops after 1,000 readings, about 5 days. It is only a measurement: saved in its own table, nothing bets on it, visitors can't fetch the trade lists, and a test checks that every saved row and pick is the same with and without it.
