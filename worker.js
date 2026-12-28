@@ -282,7 +282,7 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
 // ---------- the tournament: other strategies tried on every live window beside the board's own. Shadows only: nothing here can touch the
 // board's bet, its saved rows, its paper offers or its running tests. The rules were fixed on Dec 28, 2026, before the first window counted.
 // A shadow is judged after 7, 14, 21 and 28 days and at no other time, only on windows that opened after it was written down here.
-const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, STABLE = 12, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
+const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, STABLE = 15, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
 const LUCK = 0.05; // the chance of a lucky winner we accept, shared out between every strategy ever tried and its four checks
 const CALM = 0.0006; // calm: a typical 1-minute move under 0.06% of the price, the same line as the page's calm and jumpy card
 const LEAN = 0.04; // a strategy with no forecast of its own says Kalshi's middle price plus 4 points for its side: about 1.5 cents a bet after costs
@@ -302,7 +302,21 @@ const bigStart = (c) => { const z = (c.spot - c.target) / (c.move * Math.sqrt(2)
 // How the last three windows ended, from the targets alone: a window's closing average is the next one's target. null if one is missing.
 const lastThree = (c) => { const t = c.targets.slice(0, 4); return t.length < 4 || t.some((x) => x == null) ? null : [0, 1, 2].map((i) => (t[i] >= t[i + 1] ? "up" : "down")); };
 
-// The first is the champion, the next 12 start, and the rest wait on the bench in this order. Never edit one that has started: add a new one.
+// How hard the last hours pushed one way, 0 to 100: RSI(7) on 5-minute closes, up to the moment the window opened. Over 50 is up.
+// own: our saved minutes, [end of minute, price]. null unless there are 20 closes in a row, each no more than 2 minutes old at its mark.
+const HOUR_NEED = 20, HOUR_MOST = 25;
+function pushOf(own, open) {
+  const at = new Map(own), list = [];
+  for (let i = 0; i < HOUR_MOST; i++) { const t = open - i * 5 * MIN, p = at.get(t) ?? at.get(t - MIN) ?? at.get(t - 2 * MIN); if (p == null) break; list.unshift(p); }
+  if (list.length < HOUR_NEED) return null;
+  let up = 0, down = 0;
+  for (let i = 1; i < list.length; i++) { const d = list[i] - list[i - 1], a = Math.max(d, 0), b = Math.max(-d, 0); up = i === 1 ? a : up + (a - up) / 7; down = i === 1 ? b : down + (b - down) / 7; }
+  return up + down > 0 ? (100 * up) / (up + down) : 50;
+}
+// By 5 minutes the price has moved at least as far from the target as it usually does in 5 minutes: which way, or null.
+const earlyMove = (c) => { const z = (c.spot - c.target) / (c.move * Math.sqrt(5)); return z >= 1 ? "up" : z <= -1 ? "down" : null; };
+
+// The first is the champion, the next STABLE start, and the rest wait on the bench in this order. Never edit one that has started: add a new one.
 // at: seconds into the window. run(c): {p: chance of Up, side, n: contracts}, or null if something it needs is missing.
 // when: a specialist's own windows; it is only judged, and could only run, in those. past: cents a bet on 6,257 windows, Jun 27 to Sep 3, 2026.
 const ENTRANTS = [
@@ -320,6 +334,10 @@ const ENTRANTS = [
     run: (c) => { const f = c.flow; if (!f) return null; const all = f.up + f.down; return lean(c, all < 50 ? null : f.up / all >= 0.65 ? "up" : f.down / all >= 0.65 ? "down" : null); } },
   { id: "size3", name: "3¢, sized by the gap", family: "sizing", at: SNAP_AFTER, past: -1.5, why: "The champion's bets, with half a contract under 5 cents of edge, one up to 8 and two above. Bigger gaps should be better bets. Averages about one contract.", run: (c) => byEdge(c, c.pUp, 3, (e) => (e < 5 ? 0.5 : e < 8 ? 1 : 2)) },
   { id: "amfav", name: "Favorite, 6 AM to noon ET", family: "time of day", at: SNAP_AFTER, past: -2.5, why: "Our forecast has done worst from 6 AM to noon Eastern, so follow the market's favorite then instead.", when: (c) => { const h = hourET(c.close - 1); return h >= 6 && h < 12; }, run: (c) => lean(c, favoriteOf(c)) },
+  // From the indicator study of Dec 28, 2026: 64 signals tried. The first two passed on later data. The third predicts direction but hasn't proved a profit.
+  { id: "early5", name: "Big early move, 5 min", family: "momentum", at: 300, past: 1.9, why: "When the price has already moved a full 5-minute move from the target, Kalshi's favorite has been priced about 4 points too low.", run: (c) => lean(c, earlyMove(c)) },
+  { id: "early5back", name: "Early move against the hour", family: "momentum", at: 300, hour: true, past: 3.5, why: "The same big early move, only when it goes against the last hour's push. Hourly pushes tend to come back, so the move has help.", run: (c) => { if (c.push == null) return null; const s = earlyMove(c); return lean(c, s && (s === "up") === c.push < 50 ? s : null); } },
+  { id: "fadehour", name: "Fade the last hour", family: "mean reversion", at: SNAP_AFTER, hour: true, past: 0.1, why: "After a hard push one way over the last hour (RSI over 66 or under 34), the next stretch went the other way 53.6% of the time in two years of prices.", run: (c) => (c.push == null ? null : lean(c, c.push >= 66 ? "down" : c.push <= 34 ? "up" : null)) },
   // The bench. Several are the champion with one or two settings changed: when it bets, how big a gap it asks for, which forecast it goes by, how much it bets.
   { id: "mix5", name: "Half Kalshi at 5 minutes", family: "timing", at: 300, past: 1.1, why: "Joins the two changes that helped most in old data: betting later, and giving Kalshi's price half the say.", run: (c) => byEdge(c, halfKalshi(c), 1) },
   { id: "hold5", name: "3¢ at 2 and at 5 minutes", family: "timing", at: 300, past: 1.0, why: "Bets at 5 minutes only if the same side was also a 3 cent bet at 2. A gap that lasts is less likely to be noise.", run: (c) => { const a = byEdge(c.first, c.first.pUp, 3), b = byEdge(c, c.pUp, 3); return b && b.side && b.side !== (a && a.side) ? { p: b.p, side: null } : b; } },
@@ -523,13 +541,15 @@ export class BoardLog extends DurableObject {
   async shade(row, s, seen) {
     try {
       const open = row.close - WINDOW, st = this.meta("stable") ?? newStable(row.close);
-      if (this.meta("stable") == null) this.meta("stable", st); // the first window to count is the next one
+      const had = st.list.length;
+      if (refill(st, row.close).list.length > had || this.meta("stable") == null) this.meta("stable", st); // the first window to count is the next one
       const ids = [...new Set([champOf(st), ...running(st).filter((e) => e.from <= open).map((e) => e.id)])].map(entrant).filter((x) => x && x.at === s);
       if (st.champs[0].from > open || !ids.length) return;
       const before = new Map(this.sql.exec("SELECT data FROM rows WHERE close >= ? AND close < ?", row.close - 4 * WINDOW, row.close).toArray().map((r) => { const x = JSON.parse(r.data); return [x.close, x.target]; }));
       const both = { close: row.close, target: row.target, targets: [row.target, ...[1, 2, 3, 4].map((i) => before.get(row.close - i * WINDOW) ?? null)] }, c = { ...seen, ...both, first: { ...row, ...both } };
       if (ids.some((x) => x.flow)) { const a = await get("trades/" + row.ticker + "/" + Math.floor(this.now() / 1000 - 60), this.env); try { c.flow = a.ok ? flowOf(JSON.parse(a.body)) : null; } catch { c.flow = null; } }
       const old = this.sql.exec("SELECT data FROM picks WHERE close = ?", row.close).toArray()[0], q = old ? JSON.parse(old.data) : {};
+      if (ids.some((x) => x.hour)) { c.push = pushOf(this.meta("own") || [], open); if (c.push != null) q.$push ??= +c.push.toFixed(1); }
       if (c.flow) q.$flow ??= [Math.round(c.flow.up), Math.round(c.flow.down)]; // contracts bought on each side in the last minute, kept so the order-flow idea can be checked
       for (const x of ids) { if (q[x.id]) continue; try { const r = x.when && !x.when(c) ? null : pickOf(x, c); if (r) q[x.id] = r; } catch {} }
       this.sql.exec("INSERT OR REPLACE INTO picks (close, data) VALUES (?, ?)", row.close, JSON.stringify(q));
