@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: "Favorite up to 55¢" on the thresholds card
+
+John asked for it. It is the last row of "Profit at other thresholds", under "Always the favorite", and follows that card's Market menu like the others. The note says the early windows gave us the idea and points to "Near coin flips" as its fair test. The scorecard's menu and the card share one list again. No saved row, forecast, bet or test changes.
+
 ## 2026-12-28: Market menu on the scorecard
 
 John asked for it. The same menu as on the $1,000 and thresholds cards: both markets, jumpy only or calm only, working together with the scorecard's strategy menu. Windows, bets, wins, profit, forecast error and the list of windows all follow it, and a note says so. It opens on both markets every time; the CSV keeps every window. No saved row, forecast, bet or test changes, and "Calm vs. jumpy markets" stays the fair test.
