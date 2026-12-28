@@ -2,6 +2,16 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-28: Kalshi's new address for data requests
+
+Kalshi split its service on Dec 24, 2026. Orders stay at `external-api.kalshi.com`; every data request belongs at `external-api-read.kalshi.com`. The older address stops answering data requests on Jan 14, 2027, at 3:00 AM ET (https://docs.kalshi.com/changelog). The demo site made the same switch today, which stopped John's demo bot with "code 410".
+
+- The board asks the new address first. Until Jan 14 it tries the older one if the new one fails, but not when Kalshi says "too many requests". After that it doesn't.
+- `/stats` shows `kalshiOldAddress`: how often the older address was needed since the last restart, and why. It should stay at 0. If it doesn't, the new address needs fixing before Jan 14.
+- Same questions and same answers: no forecast, bet, rule, saved row or running test changes.
+
+Checks: 12 new ones.
+
 ## 2026-12-28: a strategy tournament beside the board's own bets
 
 John's rules, the same day: run shadow strategies on the same live data, log each idea before it starts, promote only on strict proof, retire the rest, and correct for how many are tried.
