@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-29: $75 and $250 a bet on the $1,000 graph
+
+John asked for both sizes. They are in the bet size menu. The note under the graph now says that when less than a full bet is left, it bets what's left (as it always did). Page only: no bet, saved row, running test or rule changes, and the demo bot stays at $100.
+
 ## 2026-12-29: time ranges on the scorecard
 
 John asked for ranges on the scorecard as well. The same buttons as on the $1,000 graph (6H, 12H, 1D, 3D, 5D, 1W, 1M, All), working together with the strategy and market menus. Windows, bets, win shares, profit, forecast error and the list follow the range; the CSV keeps every window, and the graph has its own buttons. The average per bet now shows its ±, the range luck alone could explain, from 20 bets. It opens on All. Page only: no bet, saved row, running test or rule changes. `test/range.test.mjs` recounts every range.
