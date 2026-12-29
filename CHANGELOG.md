@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-29: 3 and 5 days on the $1,000 graph
+
+John asked for a multiday option. Two new time frames, 3D and 5D, between one day and one week, in two rows of four buttons. Like the others, each starts over at $1,000 and counts back from the newest settled window. Page only: no bet, saved row, running test or rule changes.
+
 ## 2026-12-28: the share won so far and the trend, on every card
 
 John asked for a current percentage and a trending percentage for each strategy. "Won" is the share of all its settled bets a strategy has won. "Trend" is the share of its last 20, with an arrow up or down against the share so far; it shows from the 21st bet. They are on the $1,000 graph's list (following the point being looked at) and its table, the scorecard, the thresholds, calm vs. jumpy, near coin flips, both 2 vs. 7 minute cards and the lower offers (sure fills only).
