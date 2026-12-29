@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-29: time ranges on the scorecard
+
+John asked for ranges on the scorecard as well. The same buttons as on the $1,000 graph (6H, 12H, 1D, 3D, 5D, 1W, 1M, All), working together with the strategy and market menus. Windows, bets, win shares, profit, forecast error and the list follow the range; the CSV keeps every window, and the graph has its own buttons. The average per bet now shows its ±, the range luck alone could explain, from 20 bets. It opens on All. Page only: no bet, saved row, running test or rule changes. `test/range.test.mjs` recounts every range.
+
 ## 2026-12-29: 3 and 5 days on the $1,000 graph
 
 John asked for a multiday option. Two new time frames, 3D and 5D, between one day and one week, in two rows of four buttons. Like the others, each starts over at $1,000 and counts back from the newest settled window. Page only: no bet, saved row, running test or rule changes.
