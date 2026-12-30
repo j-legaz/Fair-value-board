@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: the checks against Kalshi's own records
+
+`research/validation`: the scripts behind the same day's review. Kalshi's public records were compared with last summer's archive (759,552 prices, no differences), with the board's logged windows (732 of 732 targets and results the same) and with every total quoted since Dec 24. Scripts only; the board is unchanged.
+
 ## 2026-12-30: an audit page and a bidding record
 
 From John's review of the project the same day. Report only: no bet, saved window or running test changes, and the page is untouched.
