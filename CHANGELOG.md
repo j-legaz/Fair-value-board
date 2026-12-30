@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: arrows on the favorite grid
+
+John asked for trending arrows on "The favorite by price limit and minute". In the profit view each cell now has an arrow beside its cents: up if its last 20 bets made more a bet than all of its bets so far, down if less, "=" if the same to a tenth of a cent. Shown from the 21st bet, like the trend on the other cards. The share-won view is unchanged. Page only: no bet, saved window or running test changes. `test/grid.test.mjs` recounts every arrow.
+
 ## 2026-12-30: the checks against Kalshi's own records
 
 `research/validation`: the scripts behind the same day's review. Kalshi's public records were compared with last summer's archive (759,552 prices, no differences), with the board's logged windows (732 of 732 targets and results the same) and with every total quoted since Dec 24. Scripts only; the board is unchanged.

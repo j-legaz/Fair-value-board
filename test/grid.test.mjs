@@ -23,12 +23,15 @@ function bets(limit, sec) {
 const want = (share) => LIMITS.map(([name, limit]) => [name + "~", ...[120, 300, 420, 600].map((sec) => {
   const x = bets(limit, sec), n = x.length, avg = x.reduce((a, v) => a + v, 0) / n, wide = 1.96 * Math.sqrt(x.reduce((a, v) => a + (v - avg) ** 2, 0) / (n - 1) / n), hit = x.map((v) => v > 0), now = n && pct(hit), last = n && pct(hit.slice(-20));
   if (!n) return "–~few"; if (share) return [now + "%", hit.filter((v) => v).length + "/" + n, n > 20 ? last + "% " + (last > now ? "▲" : last < now ? "▼" : "=") : "–"].join("|") + "~" + (n < 20 ? "few" : "");
-  return [(avg > 0 ? "+" : "−") + Math.abs(avg).toFixed(1) + "¢", n < 20 ? "too few" : "± " + wide.toFixed(1), n + (n === 1 ? " bet" : " bets")].join("|") + "~" + (n < 20 ? "few" : (avg > 0 ? "up" : "down") + (Math.abs(avg) > wide ? " far" : ""));
+  const late = x.slice(-20).reduce((a, v) => a + v, 0) / 20, tenth = (v) => Number(v.toFixed(1)), arrow = n > 20 ? [tenth(late) > tenth(avg) ? "▲" : tenth(late) < tenth(avg) ? "▼" : "="] : []; // the last 20 bets' profit against all of them, from the 21st bet
+  return [(avg > 0 ? "+" : "−") + Math.abs(avg).toFixed(1) + "¢", ...arrow, n < 20 ? "too few" : "± " + wide.toFixed(1), n + (n === 1 ? " bet" : " bets")].join("|") + "~" + (n < 20 ? "few" : (avg > 0 ? "up" : "down") + (Math.abs(avg) > wide ? " far" : ""));
 })]);
 const diff = (a, c) => a.flatMap((r, i) => r.map((v, k) => v === c[i]?.[k] ? "" : "\n  " + v + "  want  " + c[i]?.[k])).join("");
 const x = await open([...rows].reverse()), pay = await x.cells();
 ok("every cell matches the second count: profit per bet", J(pay) === J(want(false)), diff(pay, want(false))); ok("the sample has small, plain and dark cells", ["few", "up", "down"].every((k) => J(pay).includes("~" + k + '"')), J(pay));
-const near = await x.p.evaluate(() => [...document.querySelectorAll("#barRows tr")].find((r) => /^Favorite up to 55¢/.test(r.textContent))?.lastElementChild.textContent || ""), mine = pay[3][1].split("|");
+ok("the sample has arrows both ways, and none on 20 bets or fewer", pay.flat().some((v) => v.includes("▲")) && pay.flat().some((v) => v.includes("▼")) && pay.flat().every((v) => /[▲▼=]/.test(v) === (Number((v.match(/(\d+) bets?~/) || [])[1]) > 20)), J(pay));
+ok("each arrow is read out as up, down or level", await x.p.$$eval("#gridRows .arrow", (e) => e.length > 20 && e.every((a) => a.getAttribute("role") === "img" && a.getAttribute("aria-label") === { "▲": "up", "▼": "down", "=": "level" }[a.textContent]))); ok("the key explains the arrow", (await x.p.textContent("#gridKey")).includes("last 20 bets made more"));
+const near = await x.p.evaluate(() => [...document.querySelectorAll("#barRows tr")].find((r) => /^Favorite up to 55¢/.test(r.textContent))?.lastElementChild.textContent || ""), mine = pay[3][1].split("|").filter((v) => !/[▲▼=]/.test(v));
 ok("55¢ at 2 minutes agrees with the thresholds card", near.startsWith(mine[0]) && near.includes(mine[1]), near + " / " + mine.join());
 ok("the windows are counted", (await x.p.textContent("#gridNote")) === "Settled windows so far: 360 at 2, 270 at 5, 160 at 7 and 270 at 10 minutes.", await x.p.textContent("#gridNote")); ok("nothing is cut off at 390 px", await x.fits());
 const others = () => x.p.evaluate(() => ["barCard", "nearCard", "growCard", "logCard"].map((i) => document.getElementById(i)?.textContent).join("|")), before = await others();
