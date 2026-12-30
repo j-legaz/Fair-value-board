@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-29: Kalshi's order book saved at every look
+
+John said yes to saving more of Kalshi's order book, so its depth can be tested in about two weeks. At 2, 5, 7 and 10 minutes the logger now also saves the 5 best prices on each side and the contracts for sale at each. It is the same book the logger already reads for its price, so no extra request is made.
+
+It goes in a table of its own (`books`), so the saved windows stay exactly as they were, and nothing reads it to decide a bet. A saved book is never changed. If saving it fails, the logger carries on as before. `/book.csv?since=` lists the books as short lines. `test/book.test.mjs` runs three hours with and without it: the saved windows, the tournament's picks and the number of requests are identical.
+
 ## 2026-12-29: the favorite by price limit and minute
 
 John asked for the grid from our chat to be live on the board. A new card under the two 2 vs. 7 minute cards: ten price limits (52, 53, 54, 55, 56, 58, 60, 65 and 70 cents, and no limit) at 2, 5, 7 and 10 minutes. Each cell buys one contract of the side that costs more at that minute, only at or under the limit, after the fee. It shows cents a bet with its ± and the number of bets, or, from its menu, the share won and the trend. Under 20 bets it says too few.

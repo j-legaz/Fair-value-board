@@ -190,6 +190,9 @@ function bookResult(r, wentUp) {
 const MIN = 60e3;
 const SETTLE_WAIT = [5e3, 10e3, 20e3, 30e3, MIN, 2 * MIN, 5 * MIN, 15 * MIN]; // how long to wait before asking Kalshi for a result again
 const GIVE_UP = 3 * 24 * 60 * MIN; // stop asking about a window after three days
+// The best prices on each side as [cents a buyer pays, contracts for sale at that price], cheapest first.
+const BOOK_DEEP = 5;
+const bookLevels = (b) => ({ up: b.asks.slice(0, BOOK_DEEP), down: b.bids.slice(0, BOOK_DEEP).map(([p, n]) => [Math.round((100 - p) * 10) / 10, n]) });
 const LOOKS = [300, 420, 600]; // extra looks at 5, 7 and 10 minutes in, saved with the row. They never place a paper bet.
 const LOOK_GRACE = 60; // seconds a late look is still worth taking
 const CENTS_OFF = [1, 2]; // how far under the asking price each paper offer is
@@ -645,6 +648,22 @@ export class BoardLog extends DurableObject {
     return start + WINDOW + LEAD_AT[0] * 1000;
   }
   // since: only windows that close after this time, in ms. Read straight from storage, so it isn't limited to what the page keeps.
+  // Kalshi's order book at each look: the 5 best prices on each side. It has a table of its own, so the saved windows stay exactly as they
+  // were, and nothing reads it to decide a bet. What is saved is never changed afterwards, and it can never throw.
+  saveBook(close, s, o) {
+    try {
+      if (!o || o.close !== close || !o.book) return;
+      this.sql.exec("CREATE TABLE IF NOT EXISTS books (close INTEGER NOT NULL, s INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (close, s))");
+      this.sql.exec("INSERT OR IGNORE INTO books (close, s, data) VALUES (?, ?, ?)", close, s, JSON.stringify({ t: o.t, up: o.book.up, down: o.book.down }));
+    } catch {}
+  }
+  // The saved order books as short lines, one a look: each price is followed by the contracts for sale at it. since: as for the windows.
+  async bookCsv(since) {
+    const cols = ["up", "down"].flatMap((k) => [...Array(BOOK_DEEP)].flatMap((_, i) => [k + (i + 1), k + "Size" + (i + 1)]));
+    let list = [];
+    try { list = this.sql.exec("SELECT close, s, data FROM books WHERE close > ? ORDER BY close, s", since).toArray(); } catch {}
+    return [["close", "s", "t", ...cols].join(","), ...list.map((r) => { const b = JSON.parse(r.data); return [r.close, r.s, b.t, ...["up", "down"].flatMap((k) => [...Array(BOOK_DEEP)].flatMap((_, i) => (b[k] || [])[i] || ["", ""]))].join(","); })].join("\n") + "\n";
+  }
   async csv(since) { return csvOf(this.sql.exec("SELECT data FROM rows WHERE close > ? ORDER BY close", since).toArray().map((r) => JSON.parse(r.data))); }
   async lead() {
     await this.wake();
@@ -739,6 +758,7 @@ export class BoardLog extends DurableObject {
       this.meta("seen", close);
       this.meta("why", "");
       this.changed(row);
+      this.saveBook(close, SNAP_AFTER, this.lastLook);
       await this.shade(row, SNAP_AFTER, row);
       return nextWindow;
     } catch (e) {
@@ -800,6 +820,7 @@ export class BoardLog extends DurableObject {
         if (offer) row.offers = [...(row.offers || []), offer];
         this.sql.exec("UPDATE rows SET data = ? WHERE id = ?", JSON.stringify(row), rec.id);
         this.changed(row);
+        this.saveBook(close, s, o);
         await this.shade(row, s, row.looks[row.looks.length - 1]);
       } catch { return this.now() + 15e3; }
     }
@@ -862,7 +883,7 @@ export class BoardLog extends DurableObject {
     // The same forecast from our own fresh minutes. It is only saved, to be scored beside the real one. Nothing bets on it.
     let own = null, pNew = null;
     try { own = this.ownSigma(t, p.mid); if (own != null) pNew = chanceUp({ spot: p.mid + basis.v, target: market.target, secsLeft, sigma: own }); } catch {}
-    return { t, close, secsLeft, ticker: market.ticker, pUp, upAsk, downAsk, more: { spot: +p.mid.toFixed(2), ...p.each, target: market.target, basis: basis.v, basisN: basis.n,
+    return { t, close, secsLeft, ticker: market.ticker, pUp, upAsk, downAsk, book: bookLevels(book), more: { spot: +p.mid.toFixed(2), ...p.each, target: market.target, basis: basis.v, basisN: basis.n,
       move: +(sigma * Math.sqrt(60)).toFixed(2), upSize: book.upSize, downSize: book.downSize, pOld: pOld == null ? null : +pOld.toFixed(4), behind, pNew: pNew == null ? null : +pNew.toFixed(4), moveNew: own == null ? null : +(own * Math.sqrt(60)).toFixed(2) } };
   }
 
@@ -871,6 +892,7 @@ export class BoardLog extends DurableObject {
     if (o.secsLeft < SNAP_BEFORE) throw new Error("the feeds answered too late");
     o.v = verdict(o.pUp, o.upAsk, o.downAsk);
     const offer = placeOffers(o, SNAP_AFTER);
+    this.lastLook = o;
     return makeRow(o, o.v.pick, "cloud", offer ? { ...o.more, offers: [offer] } : o.more);
   }
 }
@@ -930,6 +952,14 @@ async function handle(request, env) {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     const since = parseInt(url.searchParams.get("since"), 10);
     try { return new Response(await logger(env).csv(Number.isFinite(since) ? since : 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  // Kalshi's order book at each look, 5 prices deep on each side, as short lines. ?since= works as for /rows.csv.
+  if (path === "/book.csv") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    const since = parseInt(url.searchParams.get("since"), 10);
+    try { return new Response(await logger(env).bookCsv(Number.isFinite(since) ? since : 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 
