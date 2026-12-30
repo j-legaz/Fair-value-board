@@ -297,6 +297,8 @@ function shadowRun(list) {
 // ---------- the report at /stats: health, results and running tests in one short answer. It reads saved rows and changes nothing.
 const FRESH_GOAL = 500; // windows. Decided Dec 28, 2026, before the first was saved: the fresh-price forecast replaces the current one only if its error is lower by then
 const COIN = 55, COIN_FROM = Date.UTC(2026, 11, 27, 20), COIN_GOAL = 500, LATE = 420, LATE_GOAL = 3000, NEAR7_FROM = Date.UTC(2026, 11, 28, 21, 15), NEAR7_GOAL = 500; // the page's three running tests. A test checks that these match it
+// Two forward records, written down Dec 30, 2026, 1:46 PM ET, before the first window they count had opened. Each has its own count and verdict: never add them together.
+const FORWARD_FROM = Date.UTC(2026, 11, 30, 19, 30), FORWARD_GOAL = 300, FORWARD_EDGE = 5;
 // One pretend contract. rule: the least edge in cents, or "fav" for whichever side costs more.
 function betAt(pUp, upAsk, downAsk, rule) {
   const v = verdict(pUp, upAsk, downAsk);
@@ -327,6 +329,7 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
   const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }), blocks = ["12-6 AM ET", "6 AM-noon ET", "noon-6 PM ET", "6 PM-midnight ET"], moods = ["under 0.04%", "0.04-0.06%", "0.06-0.09%", "over 0.09%"];
   const mood = (r) => { const m = (100 * r.move) / r.spot; return moods[m < 0.04 ? 0 : m < 0.06 ? 1 : m < 0.09 ? 2 : 3]; };
   const calls = done.map((r) => ({ p: Math.max(r.pUp, 1 - r.pUp), w: (r.pUp >= 0.5) === (r.result === "up") ? 1 : 0 })), mean = (l, k) => r1((100 * l.reduce((s, x) => s + x[k], 0)) / l.length);
+  const forward = (rule, keep, name) => { const bets = done.filter((r) => r.close - WINDOW >= FORWARD_FROM && keep(r)).map((r) => [pnl(r, rule), calmAt(r)]).filter(([x]) => x != null).slice(0, FORWARD_GOAL), of = (f) => sumUp(bets.filter(f).map(([x]) => x)); return { rule: name + " Windows that open from Dec 30, 2:30 PM ET. Judged once, at the goal in bets, on its own: passes only if perBet is above zero by more than give.", goal: FORWARD_GOAL, ...of(() => true), calm: of(([, c]) => c), jumpy: of(([, c]) => !c) }; };
   const today = day(rows), fresh = done.filter((r) => r.pNew != null).slice(0, FRESH_GOAL).map((r) => ({ y: y(r), a: r.pUp, b: r.pNew, k: mid(r) }));
   const claimed = done.map((r) => betAt(r.pUp, r.upAsk, r.downAsk, MIN_EDGE)).filter(Boolean);
   return {
@@ -346,6 +349,8 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
       favoriteAt55orLess: { goal: COIN_GOAL, ...sumUp(done.filter((r) => r.close - WINDOW >= COIN_FROM && r.upAsk != null && r.downAsk != null && Math.max(r.upAsk, r.downAsk) <= COIN).map((r) => pnl(r, "fav")).filter((x) => x != null).slice(0, COIN_GOAL)) },
       favoriteAt7Minutes: { goal: LATE_GOAL, ...run(done.filter((r) => [SNAP_AFTER, LATE].every((s) => { const l = at(r, s), b = l && betAt(l.pUp, l.upAsk, l.downAsk, "fav"); return b && b.cost < 100; })).slice(0, LATE_GOAL), "fav", LATE) },
       favoriteAt55orLessAt7Minutes: { rule: "Judged once, at the goal in bets. Passes only if perBet is above zero by more than give.", goal: NEAR7_GOAL, ...sumUp(done.filter((r) => { const l = at(r, LATE); return r.close - WINDOW >= NEAR7_FROM && l && l.upAsk != null && l.downAsk != null && Math.max(l.upAsk, l.downAsk) <= COIN; }).map((r) => pnl(r, "fav", LATE)).filter((x) => x != null).slice(0, NEAR7_GOAL)) },
+      forwardFavoriteAt55orLess: forward("fav", (r) => r.upAsk != null && r.downAsk != null && Math.max(r.upAsk, r.downAsk) <= COIN, "The side that costs more, 2 minutes in, only at 55 cents or less."),
+      forward5CentEdge: forward(FORWARD_EDGE, () => true, "The side worth at least 5 cents more than its price and fee by our forecast, 2 minutes in."),
     },
   };
 }

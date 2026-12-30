@@ -1,6 +1,6 @@
 // The short report at /stats, against sums done by hand and against the page's own cards.
 import { load, ok, finish, source } from "./lib.mjs";
-const W = await load("reportOn, PAGE, COIN, COIN_FROM, COIN_GOAL, LATE, LATE_GOAL, NEAR7_FROM, NEAR7_GOAL"), M = 9e5, T = Date.parse("2026-12-29T17:05:00Z");      // noon in New York, and 5 minutes
+const W = await load("reportOn, PAGE, COIN, COIN_FROM, COIN_GOAL, LATE, LATE_GOAL, NEAR7_FROM, NEAR7_GOAL, FORWARD_FROM, FORWARD_GOAL"), M = 9e5, T = Date.parse("2026-12-29T17:05:00Z");      // noon in New York, and 5 minutes
 // i: windows before the one closing at noon
 const row = (i, pUp, upAsk, result, more = {}) => { const close = Date.parse("2026-12-29T17:00:00Z") - i * M; return { id: "w" + i, ver: 2, close, loggedAt: close - 78e4 + 100, pUp, upAsk, downAsk: 101 - upAsk, result, spot: 90000, target: 90000, move: 45, behind: 4, pNew: null, looks: [300, 420, 600].map((s) => ({ s, pUp, upAsk, downAsk: 101 - upAsk })), ...more }; };
 const rows = [
@@ -34,4 +34,10 @@ ok("the 7-minute test matches the page's card", big.tests.favoriteAt7Minutes.bet
   ok("the 7-minute test stops at its first 3,000 windows", r.bets === 3000 && r.won === 3000 && JSON.stringify(r) === JSON.stringify(b), JSON.stringify([r, b])); }
 { const lots = [...Array(520)].map((_, i) => ({ ...row(i, 0.5, 60, i < 10 ? "down" : "up"), close: T + 40 * 864e5 - i * M, looks: [{ s: 420, pUp: 0.5, upAsk: i % 52 ? 54 : 70, downAsk: i % 52 ? 47 : 31 }] })), a = W.reportOn(lots, { t: T, own: [] }).tests.favoriteAt55orLessAt7Minutes, p = pageOf([...lots].reverse()).near[0].late;
   ok("the 55¢ test at 7 minutes stops at its first 500 bets", a.bets === 500 && a.won === 500 && p.n === 500 && p.won === 500, JSON.stringify([a, p])); }
+// the two forward records: only windows that open from the start, each its own first 300 bets, calm and jumpy apart
+{ const from = Date.UTC(2026, 11, 30, 19, 30), put = (k, o) => ({ ...row(0, 0.5, 54, "up"), close: from + (k + 1) * M, ...o }), R = (l) => { const t = W.reportOn(l, { t: from + 1e9, own: [] }).tests; return [t.forwardFavoriteAt55orLess, t.forward5CentEdge]; };
+  const [a, b] = R([put(-1, {}), put(-2, { pUp: 0.9 }), put(0, {}), put(1, { result: "down", move: 90 }), put(2, { upAsk: 56, downAsk: 45 }), put(3, { upAsk: 50, downAsk: 50 }), put(4, { pUp: 0.67, upAsk: 60, downAsk: 41 }), put(5, { pUp: 0.6699, upAsk: 60, downAsk: 41 }), put(6, { pUp: 0.3, upAsk: 40, downAsk: 61, result: "down", move: 90 }), put(7, { result: null })]);
+  ok("forward record A: 55 cents or less, no tie, nothing from before", W.FORWARD_FROM === from && W.FORWARD_GOAL === 300 && s(a) === "2,1,-12,-6," && s(a.calm) === "1,1,44,44," && s(a.jumpy) === "1,0,-56,-56,", JSON.stringify(a));
+  ok("forward record B: 5 cents of edge or more, its own count", s(b) === "2,2,75,37.5," && s(b.calm) === "1,1,38,38," && s(b.jumpy) === "1,1,37,37,", JSON.stringify(b));
+  const [c, d] = R([...Array(420)].map((_, k) => put(k, k < 300 ? {} : { result: "down", pUp: 0.9 }))); ok("each stops at its own 300 bets", c.bets === 300 && c.won === 300 && d.bets === 120 && d.won === 0 && c.goal === 300, JSON.stringify([c.bets, c.won, d.bets])); }
 finish();

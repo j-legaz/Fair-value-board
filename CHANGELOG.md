@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: two forward records
+
+John asked for the best line of the strategy table, "Favorite up to 55¢", to be frozen and judged only on new windows, and the same for the 5 cent edge as a second, separate hypothesis. Both rules are exactly those of the table: one contract, 2 minutes in, after the fee. They were written down at 1:46 PM ET and count windows that open from 2:30 PM ET. Each is judged once, at its own first 300 bets, and passes only if its average is above zero by more than its 95% range. They are never added together. In `/stats` as `forwardFavoriteAt55orLess` and `forward5CentEdge`, with calm and jumpy markets apart. The older 500-bet test of the same favorite keeps its own count. Report only: no bet, saved window or running test changes.
+
 ## 2026-12-30: the bot's losses by class, and the screening script
 
 For the daily improvement cycle John said yes to. `/shadows` now also shows the last 24 hours, how many windows still wait for their minute prices, and the demo bot rule's losing bets by class (late entry, wrong side, spike, near miss, gave it back, drifted across), what fees and the spread took, and the 5 bets where Bitcoin went furthest against it. On the 54 losses of Dec 22 to 30 it gives the same classes and dollars as a separate count. Report only: no bet, saved window, tournament pick or running test changes.
