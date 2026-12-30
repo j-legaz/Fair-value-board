@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-29: the favorite by price limit and minute
+
+John asked for the grid from our chat to be live on the board. A new card under the two 2 vs. 7 minute cards: ten price limits (52, 53, 54, 55, 56, 58, 60, 65 and 70 cents, and no limit) at 2, 5, 7 and 10 minutes. Each cell buys one contract of the side that costs more at that minute, only at or under the limit, after the fee. It shows cents a bet with its ± and the number of bets, or, from its menu, the share won and the trend. Under 20 bets it says too few.
+
+It is for looking only: no cell is a test, nothing is promoted from it, and with 40 cells that share bets some can look good by luck. Page only: no bet, saved row, running test or rule changes. `test/grid.test.mjs` recounts every cell.
+
 ## 2026-12-29: $75 and $250 a bet on the $1,000 graph
 
 John asked for both sizes. They are in the bet size menu. The note under the graph now says that when less than a full bet is left, it bets what's left (as it always did). Page only: no bet, saved row, running test or rule changes, and the demo bot stays at $100.
