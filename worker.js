@@ -294,6 +294,54 @@ function shadowRun(list) {
   return { windows: n, leftOut: all.length - n, days: r1(days, 1), calmWindows: jumpy.filter((x) => !x).length, jumpyWindows: jumpy.filter(Boolean).length, table };
 }
 
+// ---------- the bidding record: the same bets as forward record A, but offered 1 cent under the asking price instead of paying it. Paper only, scored
+// from Kalshi's minute prices after a window ends. Written down Dec 30, 2026, before the first window it counts had opened. Never edit it: add a new one.
+const BID_FROM = Date.UTC(2026, 11, 30, 20, 15), BID_GOAL = 300, BID_UNDER = 1, BID_CAP = 55;
+// true: taken. The lowest asking price later in the window came down to the offer, so everyone waiting at that price was served. false: not taken by a
+// minute before the close, when it is pulled. null: a minute is missing and it can't be known.
+function bidTaken(side, at, mins) {
+  let hole = !mins;
+  for (const m of (mins || []).slice(2, 14)) { if (!m) { hole = true; continue; } const low = side === "up" ? m[0] : Math.round((100 - m[4]) * 10) / 10; if (low > 0 && low <= at) return true; }
+  return hole ? null : false;
+}
+// list: settled windows, oldest first, each [row, its minutes]. Stops at the first window whose minutes have not arrived, so none is skipped.
+function bidRecord(list) {
+  const orders = []; let waiting = 0, unknown = 0, taken = 0;
+  for (const [r, mins] of list) {
+    if (r.close - WINDOW < BID_FROM || !(r.upAsk > 0) || !(r.downAsk > 0) || r.upAsk === r.downAsk || Math.max(r.upAsk, r.downAsk) > BID_CAP) continue;
+    if (waiting || !mins) { waiting++; continue; }
+    if (taken >= BID_GOAL) break;
+    const side = r.upAsk > r.downAsk ? "up" : "down", ask = Math.max(r.upAsk, r.downAsk), won = r.result === side ? 100 : 0, got = bidTaken(side, ask - BID_UNDER, mins);
+    if (got == null) { unknown++; continue; }
+    if (got) taken++;
+    orders.push({ got, won: won > 0, calm: calmAt(r), offer: got ? won - (ask - BID_UNDER) : 0, pay: won - ask - fee(ask) });
+  }
+  const filled = orders.filter((o) => o.got), missed = orders.filter((o) => !o.got), gap = sumUp(orders.map((o) => o.offer - o.pay));
+  return { rule: "The side that costs more, 2 minutes in, only at 55 cents or less (the bets of record A), offered 1 cent under its asking price and pulled a minute before the close. Taken only if the asking price came down to the offer. No fee when taken; no bet when not. Windows that open from Dec 30, 3:15 PM ET. Judged once, at the goal in taken offers: passes only if perBet is above zero by more than give. offerMinusPaying, for every order, taken or not, answers whether offering beats paying the asking price.",
+    goal: BID_GOAL, orders: orders.length, taken: filled.length, ...sumUp(filled.map((o) => o.offer)), notTaken: { orders: missed.length, wouldHaveWon: missed.filter((o) => o.won).length }, calm: sumUp(filled.filter((o) => o.calm).map((o) => o.offer)), jumpy: sumUp(filled.filter((o) => !o.calm).map((o) => o.offer)),
+    offerMinusPaying: { orders: gap.bets, cents: gap.cents, perOrder: orders.length ? r1(gap.cents / orders.length, 2) : null, give: gap.give }, waitingForMinutes: waiting, cantBeKnown: unknown };
+}
+
+// ---------- the audit at /audit: every saved window checked again from its own numbers, and the plain list of the board's bets. It changes nothing.
+function auditOf(all, t) {
+  const rows = all.filter((r) => r.ver === VER).sort((a, b) => a.close - b.close), done = rows.filter((r) => r.result), at = (c) => new Date(c).toISOString().slice(0, 16) + "Z", has = new Set(rows.map((r) => r.close)), bad = {};
+  const look = (name, list, right) => { const wrong = list.filter((r) => !right(r)); bad[name] = { checked: list.length, wrong: wrong.length, ...(wrong.length ? { which: wrong.slice(0, 20).map((r) => at(r.close)) } : {}) }; };
+  const priced = (r) => { const v = verdict(r.pUp, r.upAsk, r.downAsk); return v.pick ? v[v.pick] : null; }, near = (a, b, d = 0.011) => Math.abs(a - b) < d;
+  const missing = []; for (let c = rows.length ? rows[0].close : 0; rows.length && c < rows[rows.length - 1].close; c += WINDOW) if (!has.has(c)) missing.push(at(c));
+  look("the result agrees with Kalshi's target and closing average", done.filter((r) => r.final > 0 && r.target > 0), (r) => (r.final >= r.target ? "up" : "down") === r.result);
+  const next = new Map(rows.map((r) => [r.close - WINDOW, r.target]));
+  look("the closing average is the next window's target", done.filter((r) => r.final > 0 && next.get(r.close) > 0), (r) => near(r.final, next.get(r.close)));
+  look("the bet is the one the 3 cent rule gives", rows, (r) => (verdict(r.pUp, r.upAsk, r.downAsk).pick ?? null) === (r.pick ?? null));
+  const bets = rows.filter((r) => r.pick);
+  look("the bet's edge is 3 cents or more", bets, (r) => r.edge >= MIN_EDGE - 1e-9 && near(r.edge, priced(r)?.edge ?? NaN));
+  look("the bet's cost is its asking price plus the fee", bets, (r) => near(r.cost, (priced(r)?.ask ?? NaN) + (priced(r)?.fee ?? NaN)));
+  look("the bet's profit follows from its result", bets.filter((r) => r.result), (r) => near(r.pnl, (r.pick === r.result ? 100 : 0) - r.cost));
+  look("no window is saved twice", [{ close: 0, n: rows.length }], () => has.size === rows.length);
+  const lines = bets.filter((r) => r.result).map((r) => [at(r.close), r.pick, r.pick === "up" ? r.upAsk : r.downAsk, r1(r.cost - (r.pick === "up" ? r.upAsk : r.downAsk)), r.edge, r.result, r.pnl].join(","));
+  return { what: "Every window this version saved, checked again from its own saved numbers. Paper only.", at: new Date(t).toISOString(), logged: rows.length, settled: done.length, waiting: rows.filter((r) => !r.result).map((r) => at(r.close) + (r.close > t ? " still open" : " closed, waiting for Kalshi's result")), firstClose: rows.length ? at(rows[0].close) : null, missing, olderVersionRows: all.length - rows.length, checks: bad,
+    threeCentRule: sumUp(bets.filter((r) => r.result).map((r) => r.pnl)), line: "window close, side, asking price, fee, edge, result, profit (cents)", bets: lines };
+}
+
 // ---------- the report at /stats: health, results and running tests in one short answer. It reads saved rows and changes nothing.
 const FRESH_GOAL = 500; // windows. Decided Dec 28, 2026, before the first was saved: the fresh-price forecast replaces the current one only if its error is lower by then
 const COIN = 55, COIN_FROM = Date.UTC(2026, 11, 27, 20), COIN_GOAL = 500, LATE = 420, LATE_GOAL = 3000, NEAR7_FROM = Date.UTC(2026, 11, 28, 21, 15), NEAR7_GOAL = 500; // the page's three running tests. A test checks that these match it
@@ -652,6 +700,7 @@ export class BoardLog extends DurableObject {
   }
 
   // A short report worked out from every saved row, so the board can be checked without reading them all.
+  async audit() { const { rows } = await this.read(-1); return auditOf(rows, this.now()); }
   async report() {
     const { rows, since, missed, lastMiss } = await this.read(-1);
     const out = reportOn(rows, { t: this.now(), since, missed, lastMiss, own: this.meta("own") || [] });
@@ -756,7 +805,7 @@ export class BoardLog extends DurableObject {
     try { list = this.sql.exec("SELECT r.data AS data, m.data AS mins FROM rows r LEFT JOIN minutes m ON m.close = r.close WHERE r.open = 0 ORDER BY r.close").toArray().map((x) => [JSON.parse(x.data), x.mins ? JSON.parse(x.mins) : null]).filter(([r]) => r.ver === VER && r.result && r.upAsk > 0 && r.downAsk > 0); } catch {}
     const isNew = ([r]) => r.close - WINDOW >= RUN_FROM, day = this.now() - 864e5, rows = list.map(([r]) => r), waiting = list.filter((x) => isNew(x) && !x[1]).length;
     return { what: "Paper only. Dollars a settled window at $" + RUN_STAKE + " a bet, after the asking price and Kalshi's fee, on the same windows for every rule. A proposal needs every rule true, and John decides. Nothing is promoted by itself.", from: new Date(RUN_FROM).toISOString().slice(0, 16) + "Z", needs: { windows: RUN_WINDOWS, days: RUN_DAYS }, at: new Date(this.now()).toISOString().slice(0, 16) + "Z", waitingForMinutes: waiting,
-      counted: shadowRun(list.filter(isNew)), last24h: shadowRun(list.filter(([r]) => r.close > day)), seen: shadowRun(list.filter((x) => !isNew(x))), bot: { last24h: lossReport(rows.filter((r) => r.close > day)), sinceStart: lossReport(rows) } };
+      counted: shadowRun(list.filter(isNew)), last24h: shadowRun(list.filter(([r]) => r.close > day)), seen: shadowRun(list.filter((x) => !isNew(x))), bid: bidRecord(list), bot: { last24h: lossReport(rows.filter((r) => r.close > day)), sinceStart: lossReport(rows) } };
   }
   // The saved minutes as short lines, one a window: 15 minutes of Up's asking price (low, high, last) and buying price (low, high, last).
   minutesCsv(since) {
@@ -1036,6 +1085,13 @@ async function handle(request, env) {
   if (path === "/stats") {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     try { return json(await logger(env).report()); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  // Every saved window checked again, and the plain list of the board's bets.
+  if (path === "/audit") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    try { return json(await logger(env).audit()); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 

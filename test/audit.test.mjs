@@ -1,0 +1,24 @@
+// The audit at /audit and the bidding record at /shadows, against sums done by hand. Both only read.
+import { load, ok, finish } from "./lib.mjs";
+const W = await load("auditOf, bidRecord, bidTaken, BID_FROM, BID_GOAL"), M = 9e5, J = JSON.stringify, T0 = Date.parse("2026-12-29T17:00:00Z");
+const row = (i, o = {}) => ({ id: "w" + i, ver: 2, close: T0 + i * M, loggedAt: T0 + i * M - 78e4, pUp: 0.6, upAsk: 50, downAsk: 51, pick: "up", cost: 52, edge: 8, result: "up", pnl: 48, target: 100 + i, final: 101 + i, spot: 90000, move: 45, ...o });
+const none = { pUp: 0.5, pick: null, cost: null, edge: null, pnl: null };
+const good = [row(0), row(1, { result: "up", ...none }), row(2, { result: "down", target: 102, final: 90, pnl: -52 }), row(3, { target: 90, final: null, result: null, pnl: null }), { ...row(-1), ver: 1 }], was = J(good), a = W.auditOf(good, T0 + 2.5 * M);
+ok("a clean log passes every check", Object.values(a.checks).every((c) => c.wrong === 0) && a.logged === 4 && a.settled === 3 && a.olderVersionRows === 1 && a.missing.length === 0, J(a.checks));
+ok("logged but not settled is named, with the reason", J(a.waiting) === J(["2026-12-29T17:45Z still open"]) && W.auditOf(good, T0 + 4 * M).waiting[0].includes("closed, waiting"));
+ok("the bets are listed one by one and add up", J(a.bets) === J(["2026-12-29T17:00Z,up,50,2,8,up,48", "2026-12-29T17:30Z,up,50,2,8,down,-52"]) && a.threeCentRule.cents === -4 && a.threeCentRule.bets === 2, J(a.bets)); ok("nothing saved is changed", J(good) === was);
+const c = (rows) => Object.values(W.auditOf(rows, T0 + 99 * M).checks).map((x) => x.wrong).join();
+ok("each kind of mistake is caught by its own check", c([row(0, { result: "down", pnl: -52 })]) === "1,0,0,0,0,0,0" && c([row(0), row(1, { target: 150, final: 160 })]) === "0,1,0,0,0,0,0" && c([row(0, none), row(1, { ...none, pUp: 0.6 })]) === "0,0,1,0,0,0,0" && c([row(0, { edge: 7 })]) === "0,0,0,1,0,0,0" && c([row(0, { cost: 51, pnl: 49 })]) === "0,0,0,0,1,0,0" && c([row(0, { pnl: 40 })]) === "0,0,0,0,0,1,0" && c([row(0), row(0)]) === "0,0,0,0,0,0,1",
+  [c([row(0, { result: "down", pnl: -52 })]), c([row(0), row(1, { target: 150, final: 160 })]), c([row(0, none), row(1, { ...none, pUp: 0.6 })]), c([row(0, { edge: 7 })]), c([row(0, { cost: 51, pnl: 49 })]), c([row(0, { pnl: 40 })]), c([row(0), row(0)])].join(" | "));
+ok("a gap in the log is listed", J(W.auditOf([row(0), row(3)], T0 + 9 * M).missing) === J(["2026-12-29T17:15Z", "2026-12-29T17:30Z"])); ok("works with nothing saved", W.auditOf([], T0).logged === 0);
+// the bidding record. mins: 15 minutes of [ask low, ask high, ask, bid low, bid high, bid] for Up
+const F = W.BID_FROM, mins = (low, high, holes = []) => [...Array(15)].map((_, i) => (holes.includes(i) ? null : [i === 5 ? low : 60, 70, 65, 50, i === 5 ? high : 40, 40])), w = (k, o = {}) => ({ close: F + (k + 1) * M, upAsk: 54, downAsk: 47, result: "up", spot: 90000, move: 45, ...o });
+ok("taken when the asking price comes down to the offer, on either side", W.bidTaken("up", 53, mins(53, 55)) === true && W.bidTaken("up", 53, mins(53.5, 55)) === false && W.bidTaken("down", 53, mins(60, 47)) === true && W.bidTaken("down", 53, mins(60, 46)) === false);
+ok("the first 2 minutes and the last one don't count", W.bidTaken("up", 53, [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], ...mins(60, 55).slice(2, 14), [1, 1, 1, 1, 1, 1]]) === false);
+ok("a missing minute: still taken if another minute shows it, otherwise not known", W.bidTaken("up", 53, mins(53, 55, [8])) === true && W.bidTaken("up", 53, mins(60, 55, [8])) === null && W.bidTaken("up", 53, null) === null);
+const r = W.bidRecord([[w(-1), mins(53, 55)], [w(0), mins(53, 55)], [w(1, { result: "down", move: 90 }), mins(50, 55)], [w(2), mins(60, 55)], [w(3, { upAsk: 56, downAsk: 45 }), mins(1, 55)], [w(4, { upAsk: 50, downAsk: 50 }), mins(1, 55)], [w(5), mins(60, 55, [8])], [w(6, { upAsk: 48, downAsk: 53, result: "down" }), mins(60, 48)], [w(7), null], [w(8), mins(53, 55)]]);
+// taken: +47, -53, +48. Paying the ask: 54+2: +44, -56, and +44 on the one not taken; 53+2: +45
+ok("the sums, by hand", r.orders === 4 && r.taken === 3 && r.won === 2 && r.cents === 42 && r.perBet === 14 && J(r.notTaken) === J({ orders: 1, wouldHaveWon: 1 }) && r.offerMinusPaying.cents === 42 - 77 && r.calm.bets === 2 && r.jumpy.bets === 1 && r.cantBeKnown === 1, J(r));
+ok("it waits for a window's minutes and never skips ahead", r.waitingForMinutes === 2); ok("the start is on a window's edge and the goal is 300", F % M === 0 && F === Date.UTC(2026, 11, 30, 20, 15) && W.BID_GOAL === 300);
+const many = W.bidRecord([...Array(450)].map((_, k) => [w(k), k % 3 ? mins(53, 55) : mins(60, 55)])); ok("it stops at 300 taken offers", many.taken === 300 && many.orders >= 448 && many.orders <= 450, J([many.taken, many.orders]));
+finish();

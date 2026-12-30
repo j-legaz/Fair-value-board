@@ -2,6 +2,13 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: an audit page and a bidding record
+
+From John's review of the project the same day. Report only: no bet, saved window or running test changes, and the page is untouched.
+
+- **`/audit`** checks every saved window again from its own numbers: the result against Kalshi's target and closing average, each closing average against the next window's target, the bet against the 3 cent rule, its edge, cost and profit, and windows saved twice or missing. It names any window that is logged but not settled, with the reason, and lists the board's settled bets one by one.
+- **The bidding record** (`bid` in `/shadows`): the bets of forward record A, offered 1 cent under the asking price and pulled a minute before the close. An offer counts as taken only if the asking price came down to it, by Kalshi's own minute prices. Kalshi's record for this market has the fee type where only the taker pays, so a taken offer pays none. Written down before the first window it counts, 3:15 PM ET. Judged once, at 300 taken offers. It also shows, order by order, what offering made over paying the asking price. On 571 past windows (Dec 4 to 30) the code gives the same counts and cents as a separate calculation.
+
 ## 2026-12-30: two forward records
 
 John asked for the best line of the strategy table, "Favorite up to 55¢", to be frozen and judged only on new windows, and the same for the 5 cent edge as a second, separate hypothesis. Both rules are exactly those of the table: one contract, 2 minutes in, after the fee. They were written down at 1:46 PM ET and count windows that open from 2:30 PM ET. Each is judged once, at its own first 300 bets, and passes only if its average is above zero by more than its 95% range. They are never added together. In `/stats` as `forwardFavoriteAt55orLess` and `forward5CentEdge`, with calm and jumpy markets apart. The older 500-bet test of the same favorite keeps its own count. Report only: no bet, saved window or running test changes.
