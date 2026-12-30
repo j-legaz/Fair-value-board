@@ -6,6 +6,16 @@ Dated entries only. Nothing here or in the log is edited after the fact; a mista
 
 `research/validation`: the scripts behind the same day's review. Kalshi's public records were compared with last summer's archive (759,552 prices, no differences), with the board's logged windows (732 of 732 targets and results the same) and with every total quoted since Dec 24. Scripts only; the board is unchanged.
 
+## 2026-12-30: 12 shadows, one early-move record, and an anomaly flag
+
+John's decisions of the same day. Paper only: the board's own bet, its saved windows, the demo bot and the rules of every test that goes on are unchanged. In simulated hours the board's rows are identical with and without this.
+
+- **A cap of 12 live shadows for the whole project.** 18 were running. The big early move in `/shadows` was the tournament's "Big early move, 5 min" under another name, so it is merged into that one and gone from `/shadows`. Five more were cut, the ones that made the least a bet in the tournament at 2:56 PM ET: "3¢, jumpy markets only", "Half Kalshi", "Fresh prices", "Favorite, 6 AM to noon ET" and "Always the favorite". That is no verdict on them. Each keeps its record, saved for good and listed under `left` in `/tournament`. 10 now run in the tournament, beside "Rest first, then pay up" and the bidding record. The bench fills a place only when one of the 10 leaves. The bar for a lead still counts all 15 ever tried.
+- **`/anomaly`**: a flag for the improvement agent. It goes up when, in the last 6.5 hours (`?hours=` changes that), a strategy's last 100 bets went from one side of zero to the other or the feed failed (nothing logged for 20 minutes, a window missed, a result or a look missing, old minute prices), or when any saved window fails a scoring check. It is worked out from what is saved and stores nothing.
+- **`/shadows` says its units**: dollars a window, now with dollars a bet beside it. The run stops counting at 3,000 windows or after Feb 3, 2027.
+- **`/rows.csv`** has the typical move at each look in three new last columns, so the early-move picks can be recounted. The older columns are where they were.
+- **`research/recount`**: the live record recounted from raw rows by separate code.
+
 ## 2026-12-30: an audit page and a bidding record
 
 From John's review of the project the same day. Report only: no bet, saved window or running test changes, and the page is untouched.
