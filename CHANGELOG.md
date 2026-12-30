@@ -2,6 +2,12 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: the bot's losses by class, and the screening script
+
+For the daily improvement cycle John said yes to. `/shadows` now also shows the last 24 hours, how many windows still wait for their minute prices, and the demo bot rule's losing bets by class (late entry, wrong side, spike, near miss, gave it back, drifted across), what fees and the spread took, and the 5 bets where Bitcoin went furthest against it. On the 54 losses of Dec 22 to 30 it gives the same classes and dollars as a separate count. Report only: no bet, saved window, tournament pick or running test changes.
+
+`research/improve/screen.py` scores an idea against the bot's rule on last summer's prices before it gets a shadow run. `research/improve/README.md` says how each cycle works.
+
 ## 2026-12-30: Kalshi's prices minute by minute, and a shadow run against the demo bot's rule
 
 John asked for challengers to be scored in shadow against the bot's rule. Paper only: nothing here can reach the demo bot, and no bet, saved window, tournament pick or running test changes.

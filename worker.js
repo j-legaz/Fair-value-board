@@ -260,6 +260,25 @@ const RUNNERS = [
 ];
 const sumOf = (v) => v.reduce((a, b) => a + b, 0), dropOf = (v) => { let c = 0, top = 0, worst = 0; for (const x of v) { c += x; top = Math.max(top, c); worst = Math.max(worst, top - c); } return worst; };
 const sure = (v) => { const n = v.length, m = sumOf(v) / n, sd = Math.sqrt(sumOf(v.map((x) => (x - m) ** 2)) / Math.max(1, n - 1)); return n > 1 && sd > 0 ? (m * Math.sqrt(n)) / sd : 0; }; // over 2: more than luck usually gives
+// Why the bot's rule lost a bet: the first of these that fits. In usual moves: how far Bitcoin normally goes in the 13 minutes after the bet.
+function lossOf(r) {
+  const side = botSide(r), way = side === "up" ? 1 : -1, room = r.move * Math.sqrt(13), sells = (r.looks || []).map((l) => 100 - (side === "up" ? l.downAsk : l.upAsk)).filter((v) => isFinite(v));
+  if (r.loggedAt - (r.close - WINDOW) > (SNAP_AFTER + 5) * 1000) return "late entry";
+  if (way * (r.spot - r.target) < 0) return "Bitcoin was already on the wrong side";
+  if (Math.abs(r.final - r.spot) > 2 * room) return "spike: over twice the usual move after the bet";
+  if (Math.abs(r.final - r.target) <= 0.25 * room) return "near miss: ended just the wrong side";
+  if (Math.max(0, ...sells) >= 70) return "was well ahead (70 cents or more) and gave it back";
+  return "drifted across from the right side";
+}
+// The bot's rule on these rows: what it made, what fees and the spread took, its losing bets by class, and the 5 where Bitcoin went furthest against it.
+function lossReport(rows) {
+  const bets = rows.filter((r) => botSide(r) && r.final > 0 && r.spot > 0 && r.move > 0).map((r) => { const p = Math.max(r.upAsk, r.downAsk), n = manyFor(p), won = r.result === botSide(r); return { r, p, n, won, made: takeAt(p, won) }; }), lost = bets.filter((b) => !b.won), by = {};
+  for (const b of lost) { const k = lossOf(b.r), c = (by[k] ??= { bets: 0, dollars: 0 }); c.bets++; c.dollars += b.made; }
+  const against = (b) => Math.abs(b.r.final - b.r.spot) / (b.r.move * Math.sqrt(13));
+  return { bets: bets.length, won: bets.length - lost.length, dollars: r1(sumOf(bets.map((b) => b.made)), 2), feesPaid: r1(sumOf(bets.map((b) => orderFee(b.n, b.p) / 100)), 2), spreadPaid: r1(sumOf(bets.map((b) => ((b.r.upAsk + b.r.downAsk - 100) / 200) * b.n)), 2),
+    losses: Object.entries(by).map(([why, c]) => ({ why, bets: c.bets, dollars: r1(c.dollars, 2) })).sort((a, b) => a.dollars - b.dollars),
+    worst: lost.map((b) => [against(b), b]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([x, b]) => ({ closed: new Date(b.r.close).toISOString().slice(0, 16) + "Z", side: botSide(b.r), paid: b.p, usualMoves: r1(x), endedBy: r1(Math.abs(b.r.final - b.r.target), 2), jumpy: !calmAt(b.r), why: lossOf(b.r) })) };
+}
 // rows: settled windows, oldest first, each [row, its minutes]. Every rule is scored on the same windows: one that any rule can't score is left out for all.
 function shadowRun(list) {
   const all = list.map(([r, m]) => ({ r, v: RUNNERS.map((x) => x.run(r, m)) })), used = all.filter((x) => x.v.every((v) => v != null)), n = used.length;
@@ -730,8 +749,9 @@ export class BoardLog extends DurableObject {
   shadows() {
     let list = [];
     try { list = this.sql.exec("SELECT r.data AS data, m.data AS mins FROM rows r LEFT JOIN minutes m ON m.close = r.close WHERE r.open = 0 ORDER BY r.close").toArray().map((x) => [JSON.parse(x.data), x.mins ? JSON.parse(x.mins) : null]).filter(([r]) => r.ver === VER && r.result && r.upAsk > 0 && r.downAsk > 0); } catch {}
-    const isNew = ([r]) => r.close - WINDOW >= RUN_FROM;
-    return { what: "Paper only. Dollars a settled window at $" + RUN_STAKE + " a bet, after the asking price and Kalshi's fee, on the same windows for every rule. A proposal needs every rule true, and John decides. Nothing is promoted by itself.", from: new Date(RUN_FROM).toISOString().slice(0, 16) + "Z", needs: { windows: RUN_WINDOWS, days: RUN_DAYS }, counted: shadowRun(list.filter(isNew)), seen: shadowRun(list.filter((x) => !isNew(x))) };
+    const isNew = ([r]) => r.close - WINDOW >= RUN_FROM, day = this.now() - 864e5, rows = list.map(([r]) => r), waiting = list.filter((x) => isNew(x) && !x[1]).length;
+    return { what: "Paper only. Dollars a settled window at $" + RUN_STAKE + " a bet, after the asking price and Kalshi's fee, on the same windows for every rule. A proposal needs every rule true, and John decides. Nothing is promoted by itself.", from: new Date(RUN_FROM).toISOString().slice(0, 16) + "Z", needs: { windows: RUN_WINDOWS, days: RUN_DAYS }, at: new Date(this.now()).toISOString().slice(0, 16) + "Z", waitingForMinutes: waiting,
+      counted: shadowRun(list.filter(isNew)), last24h: shadowRun(list.filter(([r]) => r.close > day)), seen: shadowRun(list.filter((x) => !isNew(x))), bot: { last24h: lossReport(rows.filter((r) => r.close > day)), sinceStart: lossReport(rows) } };
   }
   // The saved minutes as short lines, one a window: 15 minutes of Up's asking price (low, high, last) and buying price (low, high, last).
   minutesCsv(since) {
