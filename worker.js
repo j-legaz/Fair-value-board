@@ -228,6 +228,53 @@ function scoreOffers(o, candles, close) {
   return true;
 }
 
+// ---------- Kalshi's prices minute by minute, and the shadow run: ideas scored against the demo bot's rule. Paper only: it reads what was
+// saved and works out what each rule would have made. It places nothing, and neither the demo bot nor the board's own bet ever reads it.
+const MINUTE_ROOM = [690, 815], MINUTE_EACH = 4, MINUTE_TRIES = 4, MINUTE_BACK = 10 * 864e5; // seconds into a window when nothing else is due; windows fetched at a time; tries for each; how far back
+// Up's asking price (low, high, last) and buying price (low, high, last) in each of a window's 15 minutes, in cents. null where Kalshi has none.
+function packMinutes(candles, close) {
+  const by = new Map((candles || []).map((c) => [c.end_period_ts, c])), cents = (q, k) => { const v = Math.round(parseFloat(q?.[k + "_dollars"] ?? q?.[k]) * 1000) / 10; return isFinite(v) ? v : NaN; };
+  return Array.from({ length: 15 }, (_, i) => { const c = by.get(close / 1000 - 840 + 60 * i), v = c && ["yes_ask", "yes_bid"].flatMap((q) => ["low", "high", "close"].map((k) => cents(c[q], k))); return v && v.every(isFinite) ? v : null; });
+}
+const RUN_FROM = Date.UTC(2026, 11, 30, 19, 30), RUN_STAKE = 100, RUN_CAP = 55, RUN_WINDOWS = 300, RUN_DAYS = 7; // written down Dec 30, 2026, before the first window counted. Never edit a rule that has started: add a new one.
+const orderFee = (n, p) => Math.ceil(7 * n * (p / 100) * (1 - p / 100) - 1e-9); // cents, for the whole order
+const manyFor = (p) => { let n = Math.floor((RUN_STAKE * 100) / p); while (n > 0 && n * p + orderFee(n, p) > RUN_STAKE * 100) n--; return n; };
+const takeAt = (p, won) => { const n = manyFor(p); return ((won ? 100 * n : 0) - n * p - orderFee(n, p)) / 100; }; // dollars, paying the asking price and Kalshi's fee
+const restAt = (p, won) => { const n = Math.floor((RUN_STAKE * 100) / p); return ((won ? 100 * n : 0) - n * p) / 100; }; // dollars, when a waiting offer was taken: no fee
+const botSide = (r) => (r.upAsk > 0 && r.downAsk > 0 && r.upAsk !== r.downAsk && Math.max(r.upAsk, r.downAsk) <= RUN_CAP ? (r.upAsk > r.downAsk ? "up" : "down") : null);
+// The bot's side, offered 1 cent under its asking price until 5 minutes in, then bought at whatever it costs. past: how far below the offer the price must go to count as taken.
+function restFirst(r, mins, past) {
+  const side = botSide(r); if (!side) return 0;
+  const three = mins && mins.slice(2, 5); if (!three || three.some((m) => !m)) return null;
+  const at = Math.max(r.upAsk, r.downAsk) - 1, won = r.result === side, low = Math.min(...three.map((m) => (side === "up" ? m[0] : Math.round((100 - m[4]) * 10) / 10)).filter((v) => v > 0));
+  if (low <= at - past) return restAt(at, won);
+  const ask = side === "up" ? three[2][2] : Math.round((100 - three[2][5]) * 10) / 10;
+  return ask > 0 && ask <= 99 ? takeAt(ask, won) : 0;
+}
+// Dollars each rule would have made in a settled window: 0 for no bet, null if it can't be known.
+const RUNNERS = [
+  { id: "bot", name: "The demo bot's rule", what: "The favorite at 55¢ or less, 2 minutes in, held to the end.", run: (r) => { const s = botSide(r); return s ? takeAt(Math.max(r.upAsk, r.downAsk), r.result === s) : 0; } },
+  { id: "rest", name: "Rest first, then pay up", what: "The same side offered 1¢ under the asking price until 5 minutes in, then bought at whatever it costs. An offer that is taken pays no fee.", run: (r, m) => restFirst(r, m, 0) },
+  { id: "restStrict", bound: true, name: "Rest first, strict fills", what: "The same, counted as taken only if the price went 1¢ past the offer. The lower bound of the one above, not a challenger.", run: (r, m) => restFirst(r, m, 1) },
+  { id: "early", name: "Big early move, 5 minutes", what: "If Bitcoin is at least one usual 5-minute move from the target 5 minutes in, that side at its asking price.", run: (r) => { const l = (r.looks || []).find((x) => x.s === 300); if (!l || !(l.upAsk > 0) || !(l.downAsk > 0) || !(l.move > 0)) return null; const s = earlyMove({ spot: l.spot, target: r.target, move: l.move }), ask = s && l[s + "Ask"]; return s && ask + fee(ask) < 100 ? takeAt(ask, r.result === s) : 0; } },
+];
+const sumOf = (v) => v.reduce((a, b) => a + b, 0), dropOf = (v) => { let c = 0, top = 0, worst = 0; for (const x of v) { c += x; top = Math.max(top, c); worst = Math.max(worst, top - c); } return worst; };
+const sure = (v) => { const n = v.length, m = sumOf(v) / n, sd = Math.sqrt(sumOf(v.map((x) => (x - m) ** 2)) / Math.max(1, n - 1)); return n > 1 && sd > 0 ? (m * Math.sqrt(n)) / sd : 0; }; // over 2: more than luck usually gives
+// rows: settled windows, oldest first, each [row, its minutes]. Every rule is scored on the same windows: one that any rule can't score is left out for all.
+function shadowRun(list) {
+  const all = list.map(([r, m]) => ({ r, v: RUNNERS.map((x) => x.run(r, m)) })), used = all.filter((x) => x.v.every((v) => v != null)), n = used.length;
+  const days = n ? (used[n - 1].r.close - (used[0].r.close - WINDOW)) / 864e5 : 0, jumpy = used.map((x) => !calmAt(x.r)), per = (v, keep) => { const w = keep ? v.filter((_, i) => keep(i)) : v; return w.length ? r1(sumOf(w) / w.length, 2) : null; };
+  const base = used.map((x) => x.v[0]), table = RUNNERS.map((x, k) => {
+    const v = used.map((u) => u.v[k]), bets = v.filter((p) => p !== 0), lead = v.map((p, i) => p - base[i]), best = [...lead].sort((a, b) => b - a).slice(5), m = n ? sumOf(v) / n : 0, b = n ? sumOf(base) / n : 0;
+    const out = { id: x.id, name: x.name, what: x.what, ...(x.bound ? { bound: true } : {}), bets: bets.length, won: bets.filter((p) => p > 0).length, dollars: r1(sumOf(v), 2), perWindow: per(v), without5Best: n > 5 ? r1(sumOf([...v].sort((p, q) => q - p).slice(5)) / n, 2) : null, calm: per(v, (i) => !jumpy[i]), jumpy: per(v, (i) => jumpy[i]), worstDrop: r1(dropOf(v), 0) };
+    if (!k || x.bound || !n) return out;
+    const side = (f) => { const p = per(v, f), q = per(base, f); return p == null || p > 0 || p > q; };
+    const rules = { windows: n >= RUN_WINDOWS && days >= RUN_DAYS, ahead: m > b && m - b >= 0.05 * Math.abs(b), aheadWithout5Best: n > 5 && sumOf(best) > 0, bothMarkets: side((i) => jumpy[i]) && side((i) => !jumpy[i]), dropNoWorse: dropOf(v) <= dropOf(base) + 1e-9, profitBeyondLuck: sure(v) > 2, leadBeyondLuck: sure(lead) > 2 };
+    return { ...out, lead: r1(m - b, 2), rules, propose: Object.values(rules).every(Boolean) };
+  });
+  return { windows: n, leftOut: all.length - n, days: r1(days, 1), calmWindows: jumpy.filter((x) => !x).length, jumpyWindows: jumpy.filter(Boolean).length, table };
+}
+
 // ---------- the report at /stats: health, results and running tests in one short answer. It reads saved rows and changes nothing.
 const FRESH_GOAL = 500; // windows. Decided Dec 28, 2026, before the first was saved: the fresh-price forecast replaces the current one only if its error is lower by then
 const COIN = 55, COIN_FROM = Date.UTC(2026, 11, 27, 20), COIN_GOAL = 500, LATE = 420, LATE_GOAL = 3000, NEAR7_FROM = Date.UTC(2026, 11, 28, 21, 15), NEAR7_GOAL = 500; // the page's three running tests. A test checks that these match it
@@ -664,6 +711,33 @@ export class BoardLog extends DurableObject {
     try { list = this.sql.exec("SELECT close, s, data FROM books WHERE close > ? ORDER BY close, s", since).toArray(); } catch {}
     return [["close", "s", "t", ...cols].join(","), ...list.map((r) => { const b = JSON.parse(r.data); return [r.close, r.s, b.t, ...["up", "down"].flatMap((k) => [...Array(BOOK_DEEP)].flatMap((_, i) => (b[k] || [])[i] || ["", ""]))].join(","); })].join("\n") + "\n";
   }
+  // Kalshi's prices minute by minute for settled windows, newest first, a few at a time and only while nothing else is due. It has a table of its own,
+  // sets no alarm, and what is saved is never changed afterwards.
+  async minutesDue() {
+    const t = this.now(), close = closeOf(t), s = (t - (close - WINDOW)) / 1000;
+    if (s < MINUTE_ROOM[0] || s > MINUTE_ROOM[1] || this.minutesFull === close) return;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS minutes (close INTEGER PRIMARY KEY, tries INTEGER NOT NULL, data TEXT)");
+    const list = this.sql.exec("SELECT r.close AS close, r.data AS data, m.tries AS tries FROM rows r LEFT JOIN minutes m ON m.close = r.close WHERE r.open = 0 AND r.close > ? AND r.close < ? AND (m.close IS NULL OR (m.data IS NULL AND m.tries < ?)) ORDER BY r.close DESC LIMIT ?", t - MINUTE_BACK, t - MIN, MINUTE_TRIES, MINUTE_EACH).toArray();
+    if (!list.length) { this.minutesFull = close; return; }
+    await Promise.all(list.map(async (x) => {
+      const row = JSON.parse(x.data), tries = (x.tries || 0) + 1; let mins = null;
+      if (row.ver === VER && row.result) { const a = await get("path/" + row.ticker + "/" + row.close / 1000, this.env); try { if (a.ok) mins = packMinutes(JSON.parse(a.body).candlesticks, row.close); } catch {} }
+      const whole = mins && mins.slice(1, 14).every(Boolean), some = mins && mins.some(Boolean), data = whole || (some && tries >= MINUTE_TRIES) ? JSON.stringify(mins) : null;
+      this.sql.exec("INSERT INTO minutes (close, tries, data) VALUES (?, ?, ?) ON CONFLICT (close) DO UPDATE SET tries = excluded.tries, data = excluded.data WHERE minutes.data IS NULL", x.close, tries, data);
+    }));
+  }
+  // The shadow run at /shadows. counted: windows that opened after the rules were written down. seen: earlier ones, for background only.
+  shadows() {
+    let list = [];
+    try { list = this.sql.exec("SELECT r.data AS data, m.data AS mins FROM rows r LEFT JOIN minutes m ON m.close = r.close WHERE r.open = 0 ORDER BY r.close").toArray().map((x) => [JSON.parse(x.data), x.mins ? JSON.parse(x.mins) : null]).filter(([r]) => r.ver === VER && r.result && r.upAsk > 0 && r.downAsk > 0); } catch {}
+    const isNew = ([r]) => r.close - WINDOW >= RUN_FROM;
+    return { what: "Paper only. Dollars a settled window at $" + RUN_STAKE + " a bet, after the asking price and Kalshi's fee, on the same windows for every rule. A proposal needs every rule true, and John decides. Nothing is promoted by itself.", from: new Date(RUN_FROM).toISOString().slice(0, 16) + "Z", needs: { windows: RUN_WINDOWS, days: RUN_DAYS }, counted: shadowRun(list.filter(isNew)), seen: shadowRun(list.filter((x) => !isNew(x))) };
+  }
+  // The saved minutes as short lines, one a window: 15 minutes of Up's asking price (low, high, last) and buying price (low, high, last).
+  minutesCsv(since) {
+    let list = []; try { list = this.sql.exec("SELECT close, data FROM minutes WHERE data IS NOT NULL AND close > ? ORDER BY close", since).toArray(); } catch {}
+    return ["close," + Array.from({ length: 15 }, (_, i) => ["askLow", "askHigh", "ask", "bidLow", "bidHigh", "bid"].map((k) => k + (i + 1)).join(",")).join(","), ...list.map((x) => x.close + "," + JSON.parse(x.data).map((m) => (m || ["", "", "", "", "", ""]).join(",")).join(","))].join("\n") + "\n";
+  }
   async csv(since) { return csvOf(this.sql.exec("SELECT data FROM rows WHERE close > ? ORDER BY close", since).toArray().map((r) => JSON.parse(r.data))); }
   async lead() {
     await this.wake();
@@ -700,6 +774,7 @@ export class BoardLog extends DurableObject {
     try { next = Math.min(next, await this.ownDue()); } catch {}
     try { this.judgeDue(); } catch {}
     try { next = Math.min(next, await this.leadDue()); } catch {}
+    try { await this.minutesDue(); } catch {}
     this.busy = false;
     const due = this.sql.exec("SELECT MIN(retry) AS t FROM rows WHERE open = 1").toArray()[0]?.t;
     await this.ctx.storage.setAlarm(Math.max(this.now() + 1000, due == null ? next : Math.min(next, due)));
@@ -960,6 +1035,19 @@ async function handle(request, env) {
     if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
     const since = parseInt(url.searchParams.get("since"), 10);
     try { return new Response(await logger(env).bookCsv(Number.isFinite(since) ? since : 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+
+  // The shadow run: ideas against the demo bot's rule, on paper. And Kalshi's prices minute by minute, as short lines (?since= works as for /rows.csv).
+  if (path === "/shadows") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    try { return json(await logger(env).shadows()); }
+    catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
+  }
+  if (path === "/minutes.csv") {
+    if (!env.BOARD_LOG) return json({ error: "background logging is not set up" }, 503);
+    const since = parseInt(url.searchParams.get("since"), 10);
+    try { return new Response(await logger(env).minutesCsv(Number.isFinite(since) ? since : 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }); }
     catch (e) { return json({ error: String((e && e.message) || e).slice(0, 120) }, 502); }
   }
 

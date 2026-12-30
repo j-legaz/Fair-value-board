@@ -2,6 +2,17 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: Kalshi's prices minute by minute, and a shadow run against the demo bot's rule
+
+John asked for challengers to be scored in shadow against the bot's rule. Paper only: nothing here can reach the demo bot, and no bet, saved window, tournament pick or running test changes.
+
+- **Recorder**: once a window has settled, the logger also saves Kalshi's own minute-by-minute asking and buying prices (low, high, last) in a table of its own (`minutes`), going back 10 days, a few at a time. It asks only between 690 and 815 seconds into a window, when nothing else is due. `/minutes.csv?since=` lists them.
+- **`/shadows`**: the bot's rule and its challengers on the same windows, in dollars a settled window at $100 a bet, after the asking price and Kalshi's fee on the whole order. Calm and jumpy markets are kept apart, and it shows the result without the 5 best windows and the worst drop. Only windows that open from Dec 30, 2:30 PM ET count.
+- **First challengers**: "Rest first, then pay up" (offer 1 cent under until 5 minutes in, then buy) with a strict version as its lower bound, and "Big early move, 5 minutes".
+- **Proposing**: 300 windows and 7 days, ahead by 5%, still ahead without its 5 best windows, fine in both markets, worst drop no worse, and both its own profit and its lead larger than luck. The last two were added because a bot that never bets met the other rules in 62% of past weeks. It only proposes; John decides.
+
+`test/shadow.test.mjs`: with and without the recorder the saved windows, picks, books and alarm clock are identical over three hours. The scoring gives the same dollars as a separate calculation on 6,330 past windows. The paper offers' test now allows for the recorder's 4 extra tries.
+
 ## 2026-12-29: Kalshi's order book saved at every look
 
 John said yes to saving more of Kalshi's order book, so its depth can be tested in about two weeks. At 2, 5, 7 and 10 minutes the logger now also saves the 5 best prices on each side and the contracts for sale at each. It is the same book the logger already reads for its price, so no extra request is made.
