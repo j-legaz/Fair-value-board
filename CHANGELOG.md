@@ -2,6 +2,16 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: a new test, near-certain favorites
+
+John asked for it by name, ahead of his freeze ("Add the new test anyways"). Forward record D: at the end of minute 8, one contract of the side that costs more, only if its asking price is 95 cents or more, held to the end. Windows that open from Dec 30, 10 PM ET. Judged once, at 2,800 bets or on Aug 31, 2027; it passes only if the average is above zero by more than its range. The rule was written down before the first window it counts had opened (`forward-records.md` in the project).
+
+- Read from Kalshi's own minute prices, which the board already saves after each window. No new request, nothing new is stored, and the logger, the board's bet, the tournament and every running test are unchanged.
+- The fee is Kalshi's as on a $100 order, to the hundredth of a cent. The one-contract fee rounded up to a whole cent is shown beside it.
+- With few losses the range seen so far is far too small, so until there have been 10 the range its prices imply is used if larger.
+- Under `sure` in `/shadows` and `/tournament`, watched by `/anomaly`, and on a card of its own under the tournament. `test/sure.test.mjs` checks it against hand counts and a second count.
+- It makes 13 live shadows against John's cap of 12, until he says which one leaves.
+
 ## 2026-12-30: a card for the strategy tournament
 
 John said yes to it. Under the $1,000 card: every strategy that is running, how far its profit is ahead of or behind the champion's on the same windows, and how far ahead it has to be today to reach the judge's bar. Numbers turn green only at the bar. It names the next check day, lists verdicts once there are any, and says what else a strategy needs. The page asks `/tournament` every 5 minutes and works nothing out itself.
