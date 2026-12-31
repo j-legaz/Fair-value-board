@@ -801,13 +801,15 @@ function perContract(list) {
   const k = Object.keys(days).length, a = k > 1 ? 1.96 * Math.sqrt((Object.values(days).reduce((s, e) => s + e * e, 0) * k) / (k - 1)) / N : null, b = 1.96 * Math.sqrt(list.reduce((s, x) => s + x.n * x.n * x.ask * (100 - x.ask), 0)) / N;
   return { orders: list.length, days: k, contracts: N, lost: list.filter((x) => !x.won).length, lossesItsPricesImply: r1(list.reduce((s, x) => s + (100 - x.ask) / 100, 0)), dollars: r1((r * N) / 100, 2), centsAContract: r1(r, 2), give: r1(Math.max(a || 0, b), 2) };
 }
+// What the report needs from one saved window: how many books were read, and the paper orders.
+const metalWindow = (w) => ({ close: w.close, late: w.late, read: Object.values(w.books).filter((b) => b && b.up).length, bets: Object.entries(w.books).map(([k, b]) => ({ k, b: metalBet(b), res: w.results[k] })).filter((x) => x.b) });
 function metalsReport(windows, t) {
   const nyDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }), mid = (l) => (l.length ? [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] : null);
   const of = (list) => {
-    const bets = list.flatMap((w) => Object.entries(w.books).map(([k, b]) => ({ k, b: metalBet(b), res: w.results[k], day: nyDay.format(w.close - WINDOW) })).filter((x) => x.b)), done = bets.filter((x) => x.res === "yes" || x.res === "no");
+    const bets = list.flatMap((w) => w.bets.map((x) => ({ ...x, day: nyDay.format(w.close - WINDOW) }))), done = bets.filter((x) => x.res === "yes" || x.res === "no");
     const line = (room, l = done) => perContract(l.map((x) => ({ ...fillOf(x.b.levels, DEEP_ORDER, room), won: (x.res === "yes") === (x.b.side === "up"), ask: x.b.ask, day: x.day })).filter((x) => x.n > 0));
     const size = (x, room) => x.b.levels.filter(([p]) => p <= x.b.ask + room + 1e-6).reduce((s, [, n]) => s + Math.floor(n + 1e-6), 0), share = (f) => (bets.length ? Math.round((100 * bets.filter(f).length) / bets.length) : null), full = (x) => Math.floor((DEEP_ORDER * 100) / (x.b.ask + finer(x.b.ask)));
-    return { windows: list.length, booksRead: list.reduce((s, w) => s + Object.values(w.books).filter((b) => b && b.up).length, 0), latestSecondsAfterTheMark: list.length ? r1(Math.max(...list.map((w) => w.late))) : null, bets: bets.length, settled: done.length,
+    return { windows: list.length, booksRead: list.reduce((s, w) => s + w.read, 0), latestSecondsAfterTheMark: list.length ? r1(Math.max(...list.map((w) => w.late))) : null, bets: bets.length, settled: done.length,
       atTheAskingPrice: line(0), upToHalfACentMore: line(0.5), upToOneCentMore: line(1),
       forSale: { typicalAtTheAskingPrice: mid(bets.map((x) => size(x, 0))), typicalWithinOneCent: mid(bets.map((x) => size(x, 1))), percentWithAFull100DollarsAtTheAskingPrice: share((x) => size(x, 0) >= full(x)), percentWithinOneCent: share((x) => size(x, 1) >= full(x)) },
       markets: Object.fromEntries(Object.keys(METALS).map((k) => { const l = bets.filter((x) => x.k === k), r = line(0, l.filter((x) => done.includes(x))); return [k, { bets: l.length, lost: r.lost ?? 0, typicalAtTheAskingPrice: mid(l.map((x) => size(x, 0))), typicalWithinOneCent: mid(l.map((x) => size(x, 1))), centsAContract: r.centsAContract ?? null }]; })) };
@@ -899,6 +901,7 @@ export class BoardLog extends DurableObject {
   async report() {
     const { rows, since, missed, shut, lastMiss } = await this.read(-1);
     const out = reportOn(rows, { t: this.now(), since, missed, shut, lastMiss, own: this.meta("own") || [] });
+    try { const { counted: { markets, ...m }, countsWindowsFrom } = this.metalsNow(); out.metals = { rule: "Oil, gas and metals (forward record E), real order books: 95 cents or more at the end of minute 8, $100 an order. The full report is at /metals. No verdict before 4,600 bets or Mar 15, 2027.", countsWindowsFrom, ...m }; } catch {}
     try { const st = this.meta("stable"); out.tournament = st ? standings(st, this.now(), (e, end, champ) => this.windowsOf(e, end, champ)) : null; } catch (e) { out.tournament = { error: String((e && e.message) || e).slice(0, 120) }; }
     return out;
   }
@@ -995,7 +998,14 @@ export class BoardLog extends DurableObject {
     this.sql.exec("UPDATE deep SET done = ?, tries = tries + 1, retry = ?, results = ? WHERE close = ?", left && w.tries < 60 ? 0 : 1, this.now() + (w.tries < 5 ? MIN : 30 * MIN), JSON.stringify(results), w.close);
   }
   deepRows(since) { this.deepTable(); return this.sql.exec("SELECT close, late, books, results FROM deep WHERE close > ? ORDER BY close", since).toArray().map((r) => ({ close: r.close, late: r.late, books: JSON.parse(r.books), results: JSON.parse(r.results) })); }
-  async metals() { await this.wake(); return metalsReport(this.deepRows(0), this.now()); }
+  // Finished windows are read from storage once and then kept in memory, without the side that isn't bought.
+  metalsNow() {
+    this.deepTable(); this.metalKept ??= new Map();
+    for (const r of this.sql.exec("SELECT close, done, late, books, results FROM deep WHERE close > ? ORDER BY close", this.metalTo || 0).toArray()) { this.metalKept.set(r.close, metalWindow({ close: r.close, late: r.late, books: JSON.parse(r.books), results: JSON.parse(r.results) })); this.metalOpen ??= null; if (!r.done && this.metalOpen == null) this.metalOpen = r.close; }
+    this.metalTo = this.metalOpen == null ? Math.max(this.metalTo || 0, ...this.metalKept.keys()) : this.metalOpen - 1; this.metalOpen = null; // the next read starts at the first window that was still open
+    return metalsReport([...this.metalKept.values()], this.now());
+  }
+  async metals() { await this.wake(); return this.metalsNow(); }
   // One line a market and window: prices for sale on each side, cheapest first, as price:contracts. bets: only the lines with a paper order.
   async metalsCsv(since, bets) {
     const deep = (l) => (l || []).map(([p, n]) => p + ":" + n).join(" "), out = ["close,market,secondsLate,side,ask,atAsk,result,up,down"];
