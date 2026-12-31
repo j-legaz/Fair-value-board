@@ -1,0 +1,95 @@
+windows 24980 markets 29 trades 14998047
+
+TEST 1: the resting side, cents a contract, no fee (each trade at most 100 contracts); z = size over luck
+KXETH15M           597 win    727 trades  spread  2.0  sellers  +0.65 ± 0.48 z  +2.6  buyers after fee  -1.68 z  -6.8  all contracts  +0.45 ± 0.55 
+KXSOL15M           594 win    406 trades  spread  2.0  sellers  +0.66 ± 0.53 z  +2.4  buyers after fee  -1.64 z  -6.1  all contracts  +0.56 ± 0.57 
+KXXRP15M           599 win    431 trades  spread  2.0  sellers  +0.64 ± 0.42 z  +3.0  buyers after fee  -1.57 z  -7.4  all contracts  +0.53 ± 0.45 
+KXDOGE15M          599 win    441 trades  spread  3.0  sellers  +0.77 ± 0.46 z  +3.3  buyers after fee  -1.65 z  -7.0  all contracts  +0.63 ± 0.52 
+KXHYPE15M          599 win    576 trades  spread  2.0  sellers  +0.16 ± 0.39 z  +0.8  buyers after fee  -1.11 z  -5.5  all contracts  +0.15 ± 0.52 
+KXBNB15M           599 win    382 trades  spread  3.0  sellers  +0.44 ± 0.54 z  +1.6  buyers after fee  -1.35 z  -4.9  all contracts  +0.37 ± 0.60 
+KXZEC15M           600 win    492 trades  spread  3.0  sellers  +0.61 ± 0.36 z  +3.3  buyers after fee  -1.48 z  -8.0  all contracts  +0.58 ± 0.39 
+KXNEAR15M          600 win    443 trades  spread  4.0  sellers  +0.46 ± 0.55 z  +1.6  buyers after fee  -1.36 z  -4.8  all contracts  +0.32 ± 0.58 
+KXCRYPTOLEAD15M   1391 win     12 trades  spread  nan  sellers  -0.53 ± 1.52 z  -0.7  buyers after fee  -0.61 z  -0.8  all contracts  -0.88 ± 1.40 
+KXGOLD15M          587 win   4196 trades  spread  1.0  sellers  +0.77 ± 0.22 z  +6.9  buyers after fee  -1.78 z -15.9  all contracts  +0.67 ± 0.24 SELLER LEAD
+KXSILVER15M        594 win   1240 trades  spread  1.0  sellers  +0.21 ± 0.41 z  +1.0  buyers after fee  -1.19 z  -5.8  all contracts  +0.19 ± 0.52 
+KXPLATINUM15M      600 win    404 trades  spread  3.0  sellers  +0.05 ± 0.74 z  +0.1  buyers after fee  -1.02 z  -2.7  all contracts  +0.11 ± 1.06 
+KXPALLADIUM15M     600 win    438 trades  spread  4.0  sellers  +0.06 ± 0.59 z  +0.2  buyers after fee  -1.10 z  -3.6  all contracts  +0.62 ± 1.31 
+KXCOPPER15M        600 win    826 trades  spread  2.0  sellers  +0.42 ± 0.42 z  +1.9  buyers after fee  -1.44 z  -6.7  all contracts  +0.62 ± 0.48 
+KXWTI15M           591 win   1683 trades  spread  1.0  sellers  +0.38 ± 0.37 z  +2.1  buyers after fee  -1.40 z  -7.5  all contracts  +0.31 ± 0.43 
+KXBRENT15M         600 win    380 trades  spread  2.5  sellers  +0.44 ± 0.53 z  +1.6  buyers after fee  -1.45 z  -5.3  all contracts  +0.59 ± 0.61 
+KXNATGAS15M        600 win    716 trades  spread  2.0  sellers  +0.27 ± 0.49 z  +1.1  buyers after fee  -1.27 z  -5.1  all contracts  +0.09 ± 0.67 
+KXEURUSD15M        600 win    191 trades  spread  2.0  sellers  +0.00 ± 0.71 z  +0.0  buyers after fee  -1.05 z  -2.9  all contracts  +0.54 ± 1.73 
+KXGBPUSD15M        600 win    163 trades  spread  2.0  sellers  -0.10 ± 0.63 z  -0.3  buyers after fee  -0.98 z  -3.0  all contracts  -0.58 ± 0.65 
+KXUSDJPY15M        599 win    189 trades  spread  2.0  sellers  -0.03 ± 0.54 z  -0.1  buyers after fee  -1.00 z  -3.6  all contracts  -0.09 ± 0.63 
+KXUSDCAD15M        600 win    148 trades  spread  2.0  sellers  +0.47 ± 0.78 z  +1.2  buyers after fee  -1.48 z  -3.7  all contracts  +0.12 ± 0.81 
+KXAUDUSD15M        600 win    150 trades  spread  2.0  sellers  +0.56 ± 0.56 z  +1.9  buyers after fee  -1.55 z  -5.4  all contracts  +0.13 ± 0.60 
+KXUSDMXN15M        597 win     63 trades  spread  6.0  sellers  +0.70 ± 1.44 z  +0.9  buyers after fee  -1.61 z  -2.2  all contracts  +0.39 ± 1.21 
+KXINX15M           600 win    588 trades  spread  1.0  sellers  +0.52 ± 0.45 z  +2.2  buyers after fee  -1.64 z  -7.1  all contracts  +0.82 ± 0.53 
+KX2YRRATE15M       580 win    104 trades  spread  4.0  sellers  -0.57 ± 0.63 z  -1.8  buyers after fee  -0.64 z  -2.0  all contracts  -1.35 ± 1.33 
+KX5YRRATE15M       568 win     72 trades  spread  4.0  sellers  -0.52 ± 1.26 z  -0.8  buyers after fee  -0.56 z  -0.9  all contracts  -0.54 ± 2.30 
+KX10YRRATE15M      570 win    111 trades  spread  4.0  sellers  -0.00 ± 0.84 z  -0.0  buyers after fee  -1.09 z  -2.5  all contracts  -0.60 ± 1.04 
+KX30YRRATE15M      573 win     86 trades  spread  4.0  sellers  -0.89 ± 0.91 z  -1.9  buyers after fee  -0.19 z  -0.4  all contracts  -0.92 ± 1.40 
+KXBTCD            7280 win     19 trades  spread  nan  sellers  +0.14 ± 0.31 z  +0.9  buyers after fee  -1.20 z  -7.6  all contracts  +0.26 ± 0.35 
+  coins          sellers +0.55 ± 0.17  buyers after fee -1.50   all contracts +0.44 ± 0.20
+  metals+energy  sellers +0.53 ± 0.15  buyers after fee -1.54   all contracts +0.52 ± 0.18
+  currencies     sellers +0.18 ± 0.35  buyers after fee -1.21   all contracts +0.05 ± 0.52
+  stocks+rates   sellers +0.19 ± 0.37  buyers after fee -1.31   all contracts +0.28 ± 0.42
+  hourly BTC     sellers +0.14 ± 0.31  buyers after fee -1.20   all contracts +0.26 ± 0.35
+  all 15-minute  sellers +0.49 ± 0.11  buyers after fee -1.49   all contracts +0.46 ± 0.14
+
+TEST 2: five bets, $100 order fee
+every favorite       all          15778 bets won  64.3% paid  66.0   -3.23 ±  0.79  (one contract -3.65)
+                     coins          4713 bets won  64.9% paid  66.3   -2.82 ±  1.38  (one contract -3.25)
+                     metals+energy   4731 bets won  62.8% paid  64.6   -3.42 ±  1.36  (one contract -3.82)
+                     currencies     3530 bets won  65.2% paid  66.7   -2.94 ±  1.62  (one contract -3.37)
+                     stocks+rates   2804 bets won  64.8% paid  67.2   -3.95 ±  2.46  (one contract -4.39)
+95 and up, minute 8  all           2617 bets won  96.7% paid  97.0   -0.53 ±  0.88  (one contract -1.32)
+                     coins           775 bets won  96.8% paid  97.1   -0.49 ±  1.26  (one contract -1.29)
+                     metals+energy    698 bets won  97.1% paid  96.9   +0.03 ±  1.42  (one contract -0.76)
+                     currencies      653 bets won  97.5% paid  97.1   +0.24 ±  1.19  (one contract -0.57)
+                     stocks+rates    491 bets won  94.7% paid  96.9   -2.40 ±  3.32  (one contract -3.19)
+      KXWTI15M             63 bets won 100.0% paid  97.0   +2.82 ±  0.24  (one contract +2.03) z 22.9 LEAD
+with the rush        all           7933 bets won  44.1% paid  47.0   -4.42 ±  1.00  (one contract -4.83)
+                     coins          2390 bets won  46.4% paid  50.3   -5.39 ±  1.94  (one contract -5.80)
+                     metals+energy   2692 bets won  42.6% paid  44.9   -3.75 ±  1.89  (one contract -4.16)
+                     currencies     1776 bets won  42.6% paid  45.5   -4.45 ±  1.69  (one contract -4.87)
+                     stocks+rates   1075 bets won  44.9% paid  47.3   -3.89 ±  3.21  (one contract -4.31)
+against 3            all           3625 bets won  50.7% paid  52.5   -3.33 ±  1.91  (one contract -3.73)
+                     coins          1033 bets won  53.5% paid  53.9   -1.89 ±  2.88  (one contract -2.31)
+                     metals+energy   1129 bets won  48.6% paid  50.8   -3.75 ±  2.75  (one contract -4.14)
+                     currencies      821 bets won  50.8% paid  51.8   -2.44 ±  3.70  (one contract -2.86)
+                     stocks+rates    642 bets won  49.7% paid  54.2   -6.03 ±  6.29  (one contract -6.43)
+      KXGBPUSD15M         119 bets won  62.2% paid  50.7   +9.98 ±  7.81  (one contract +9.57) z 2.5 
+favorite to 55       all           2508 bets won  52.5% paid  53.4   -2.66 ±  1.99  (one contract -2.92)
+                     coins           709 bets won  50.8% paid  53.5   -4.45 ±  3.67  (one contract -4.71)
+                     metals+energy    914 bets won  51.0% paid  53.3   -4.04 ±  3.07  (one contract -4.30)
+                     currencies      543 bets won  53.4% paid  53.5   -1.82 ±  4.03  (one contract -2.08)
+                     stocks+rates    342 bets won  58.8% paid  53.6   +3.42 ±  5.50  (one contract +3.16)
+
+TEST 3: cells by group (sellers; buyers after fee), z in brackets, only |z|>2 and leads
+  coins          paid 1-20, part 2: sellers  +2.66 (z +2.0), buyers after fee  -3.45 (z -2.6), 1903 windows 
+  coins          paid 1-20, part 3: sellers  +1.67 (z +2.3), buyers after fee  -2.27 (z -3.2), 4019 windows 
+  metals+energy  paid 1-20, part 2: sellers  +4.07 (z +3.3), buyers after fee  -4.84 (z -3.9), 1548 windows 
+  metals+energy  paid 1-20, part 3: sellers  +2.52 (z +3.2), buyers after fee  -3.09 (z -4.0), 3436 windows 
+  metals+energy  paid 80-99, part 2: sellers  -3.71 (z -3.2), buyers after fee  +2.89 (z +2.5), 1929 windows 
+  currencies     paid 20-50, part 1: sellers  +3.44 (z +3.4), buyers after fee  -5.03 (z -4.9), 3062 windows 
+  stocks+rates   paid 20-50, part 1: sellers  +2.71 (z +2.2), buyers after fee  -4.32 (z -3.5), 2250 windows 
+  stocks+rates   paid 20-50, part 3: sellers  +2.86 (z +2.1), buyers after fee  -4.39 (z -3.2), 2201 windows 
+  hourly BTC     paid 1-20, part 3: sellers  +2.25 (z +2.9), buyers after fee  -2.82 (z -3.6), 4127 windows 
+  hourly BTC     paid 1-20, part 4: sellers  +1.70 (z +2.6), buyers after fee  -2.16 (z -3.3), 3827 windows 
+  hourly BTC     paid 50-80, part 4: sellers  -2.23 (z -2.3), buyers after fee  +0.69 (z +0.7), 864 windows 
+  hourly BTC     paid 80-99, part 2: sellers  -1.97 (z -2.2), buyers after fee  +1.37 (z +1.5), 3120 windows 
+  hourly BTC     paid 80-99, part 3: sellers  -2.15 (z -2.9), buyers after fee  +1.56 (z +2.1), 3148 windows 
+  hourly BTC     paid 80-99, part 4: sellers  -1.52 (z -2.1), buyers after fee  +1.00 (z +1.4), 2351 windows 
+
+TEST 4: 1 cent under on the favorite to 55
+  coins          any: orders 709 filled 95% won if filled 48.2%  an order -4.04 ± 3.61  paying -4.45  difference +0.41 ± 0.78
+  coins          thr: orders 709 filled 94% won if filled 47.8%  an order -4.38 ± 3.65  paying -4.45  difference +0.07 ± 0.80
+  metals+energy  any: orders 914 filled 96% won if filled 49.2%  an order -2.98 ± 2.96  paying -4.04  difference +1.07 ± 0.61
+  metals+energy  thr: orders 914 filled 96% won if filled 49.0%  an order -3.14 ± 3.00  paying -4.04  difference +0.90 ± 0.65
+  currencies     any: orders 543 filled 92% won if filled 49.7%  an order -2.57 ± 3.98  paying -1.82  difference -0.75 ± 1.18
+  currencies     thr: orders 543 filled 93% won if filled 50.1%  an order -2.24 ± 3.84  paying -1.82  difference -0.42 ± 1.10
+  stocks+rates   any: orders 342 filled 89% won if filled 55.2%  an order +2.34 ± 4.95  paying +3.42  difference -1.08 ± 2.17
+  stocks+rates   thr: orders 342 filled 90% won if filled 55.7%  an order +2.77 ± 4.99  paying +3.42  difference -0.65 ± 1.91
+  all            any: orders 2508 filled 94% won if filled 49.8%  an order -2.46 ± 1.93  paying -2.66  difference +0.19 ± 0.48
+  all            thr: orders 2508 filled 94% won if filled 49.8%  an order -2.49 ± 1.93  paying -2.66  difference +0.17 ± 0.51

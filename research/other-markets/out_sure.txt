@@ -1,0 +1,26 @@
+KXWTI15M look                      bets    63 lost   0 expected    1.9  paid 97.0  a bet +2.82 ± 4.22
+KXWTI15M shut                      bets   165 lost   0 expected    4.8  paid 97.1  a bet +2.72 ± 2.56
+KXWTI15M rest                      bets   887 lost  13 expected   27.2  paid 96.9  a bet +1.39 ± 1.13
+KXWTI15M all                       bets  1115 lost  13 expected   33.9  paid 97.0  a bet +1.67 ± 1.01
+KXBRENT15M look                    bets    95 lost   4 expected    3.0  paid 96.9  a bet -1.29 ± 3.84
+KXBRENT15M rest                    bets   649 lost  13 expected   19.8  paid 96.9  a bet +0.84 ± 1.32
+KXBRENT15M all                     bets   744 lost  17 expected   22.8  paid 96.9  a bet +0.57 ± 1.23
+KXGOLD15M look                     bets    84 lost   1 expected    2.8  paid 96.7  a bet +1.91 ± 3.82
+KXGOLD15M rest                     bets  1084 lost  24 expected   32.0  paid 97.0  a bet +0.54 ± 1.00
+KXGOLD15M all                      bets  1168 lost  25 expected   34.8  paid 97.0  a bet +0.64 ± 0.97
+KXSILVER15M look                   bets    81 lost   2 expected    2.5  paid 97.0  a bet +0.37 ± 3.73
+KXSILVER15M rest                   bets  1133 lost  24 expected   33.3  paid 97.1  a bet +0.62 ± 1.00
+KXSILVER15M all                    bets  1214 lost  26 expected   35.7  paid 97.1  a bet +0.60 ± 0.98
+KXCOPPER15M look                   bets   101 lost   2 expected    3.1  paid 96.9  a bet +0.87 ± 3.35
+KXCOPPER15M rest                   bets  1227 lost  32 expected   37.2  paid 97.0  a bet +0.22 ± 0.96
+KXCOPPER15M all                    bets  1328 lost  34 expected   40.3  paid 97.0  a bet +0.27 ± 0.92
+KXNATGAS15M look                   bets    82 lost   1 expected    2.7  paid 96.7  a bet +1.89 ± 3.87
+KXNATGAS15M rest                   bets   872 lost  15 expected   27.6  paid 96.8  a bet +1.23 ± 1.16
+KXNATGAS15M all                    bets   954 lost  16 expected   30.3  paid 96.8  a bet +1.29 ± 1.11
+KXPLATINUM15M look                 bets   101 lost   5 expected    3.0  paid 97.0  a bet -2.20 ± 4.05
+KXPLATINUM15M rest                 bets  1038 lost  23 expected   27.2  paid 97.4  a bet +0.22 ± 0.97
+KXPLATINUM15M all                  bets  1139 lost  28 expected   30.1  paid 97.4  a bet +0.01 ± 0.93
+KXPALLADIUM15M look                bets    91 lost   5 expected    2.7  paid 97.0  a bet -2.69 ± 4.20
+KXPALLADIUM15M rest                bets   828 lost  15 expected   23.0  paid 97.2  a bet +0.78 ± 1.12
+KXPALLADIUM15M all                 bets   919 lost  20 expected   25.8  paid 97.2  a bet +0.44 ± 1.06
+others, not looked at              bets  6831 lost 146 expected  200.1  paid 97.1  a bet +0.59 ± 0.40

@@ -1,0 +1,24 @@
+all 8, never-seen windows           7883 bets, lost 159 against 232.1  +0.73 ± 0.37
+  one contract, whole-cent fee      7883 bets, lost 159 against 232.1  -0.07 ± 0.37
+  first half                        3941 bets, lost  81 against 120.5  +0.80 ± 0.56
+  second half                       3942 bets, lost  78 against 111.5  +0.66 ± 0.52
+  if it costs half a cent more      7883 bets, lost 159 against 232.1  +0.23 ± 0.37
+  if it costs a cent more           7883 bets, lost 159 against 232.1  -0.27 ± 0.37
+o     2026-07  2026-08  2026-09  2026-10  2026-11  2026-12
+n        1.00   684.00  1145.00  1566.00  2239.00   2248.0
+lost     0.00    13.00    28.00    33.00    40.00     45.0
+r        0.93     1.15     0.56     0.66     0.86      0.6
+never-seen windows: 7883 bets, 52 a day, $5867, $0.74 a bet, worst drop $756, worst day $-507, days ahead 67%, most at once 8 bets
+since all eight run, Oct 21: 5543 bets, 77 a day, $3391, $0.61 a bet, worst drop $756, worst day $-453, days ahead 68%, most at once 8 bets
+
+in the 30 seconds after the mark
+                bets  bought  slip   contracts  over100
+s                                                      
+KXBRENT15M       111    0.82 -0.04   11.610000     0.24
+KXCOPPER15M      128    0.95 -0.17   53.919998     0.34
+KXGOLD15M        162    1.00 -0.10  680.239990     0.76
+KXNATGAS15M      100    0.95 -0.06   69.080002     0.43
+KXPALLADIUM15M   109    0.86 -0.18   35.000000     0.28
+KXPLATINUM15M    124    0.89 -0.11   17.459999     0.27
+KXSILVER15M      105    0.97 -0.10   44.660000     0.36
+KXWTI15M          84    0.99  0.01  181.970001     0.61
