@@ -2,6 +2,14 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: a card for the strategy tournament
+
+John said yes to it. Under the $1,000 card: every strategy that is running, how far its profit is ahead of or behind the champion's on the same windows, and how far ahead it has to be today to reach the judge's bar. Numbers turn green only at the bar. It names the next check day, lists verdicts once there are any, and says what else a strategy needs. The page asks `/tournament` every 5 minutes and works nothing out itself.
+
+`/tournament` has two new fields for each shadow, `need` (its bar) and `needs` (the same bar in cents over the windows so far). They are for showing only: the judge, its rules, its check days, the saved picks and `/stats` are unchanged. `test/race.test.mjs` checks that being ahead by `needs` is exactly the judge's own test.
+
+The scorecard's note for "Against 3 in a row" now points to this card.
+
 ## 2026-12-30: "Against 3 in a row" on the scorecard
 
 John asked for it. The last choice in the scorecard's menu, now labeled "Least edge, or another rule", and the last row of "Profit at other thresholds": once three windows in a row have settled the same way, bet the other side of the next one, whatever it costs. One $1 contract at the price saved with the window, after Kalshi's fee. The three windows before it count even when they are outside the market or time range being shown; a missing window breaks the run. A what-if like the others: the board still bets by the 3 cent rule. The fair test is the tournament's own record of it, on windows since Dec 28, which is unchanged. Page only: no bet, saved window or running test changes. `test/bars.test.mjs`, `test/rate.test.mjs` and `test/range.test.mjs` recount it.
