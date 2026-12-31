@@ -1,0 +1,31 @@
+windows with every trade 2165 random 1200 of 1200 record C bets 1200 of 1200
+contracts against Kalshi volume: median 1.0 lowest tenth 1.0
+trades a window: median 8788.0
+
+TEST 3 what the resting side makes, cents a contract (no fee), 95% range
+ everything +0.133 ± 0.254 on 1,215,934,720 contracts; buyers lose that plus a fee of 1.12
+ each window counted once +0.387 ± 0.305
+ buyer paid   1- 20c, minute  0- 2:  +0.22 ± 12.49  halves  -5.15  +1.08  share of contracts  0.3%  window-equal  -3.62 ± 7.64  
+ buyer paid   1- 20c, minute  2- 5:  +4.34 ± 4.45  halves  +0.08  +4.82  share of contracts  1.9%  window-equal  +0.62 ± 3.34  
+ buyer paid   1- 20c, minute  5-10:  +1.32 ± 2.88  halves  +3.05  +1.14  share of contracts  7.2%  window-equal  -0.76 ± 2.07  
+ buyer paid   1- 20c, minute 10-15:  -0.76 ± 1.94  halves  -1.55  -0.67  share of contracts 11.8%  window-equal  +1.09 ± 0.87  
+ buyer paid  20- 50c, minute  0- 2:  +0.06 ± 3.44  halves  +0.49  +0.03  share of contracts  7.6%  window-equal  +1.14 ± 2.23  
+ buyer paid  20- 50c, minute  2- 5:  -0.30 ± 3.41  halves  +1.05  -0.44  share of contracts  8.3%  window-equal  +2.26 ± 2.20  
+ buyer paid  20- 50c, minute  5-10:  -0.36 ± 3.10  halves  -0.08  -0.39  share of contracts  9.3%  window-equal  +6.21 ± 1.91  
+ buyer paid  20- 50c, minute 10-15:  +0.72 ± 3.21  halves  -2.82  +1.05  share of contracts  6.0%  window-equal +10.07 ± 1.90  
+ buyer paid  50- 80c, minute  0- 2:  +1.46 ± 2.89  halves  +3.20  +1.30  share of contracts  6.6%  window-equal  +0.41 ± 2.00  
+ buyer paid  50- 80c, minute  2- 5:  +0.53 ± 3.05  halves  +0.27  +0.56  share of contracts  6.1%  window-equal  -2.26 ± 2.10  
+ buyer paid  50- 80c, minute  5-10:  +0.76 ± 3.15  halves  +0.99  +0.74  share of contracts  8.2%  window-equal  -6.23 ± 1.90  
+ buyer paid  50- 80c, minute 10-15:  -1.40 ± 3.43  halves  -0.81  -1.46  share of contracts  6.2%  window-equal -10.68 ± 1.86  
+ buyer paid  80- 99c, minute  0- 2:  -3.51 ± 8.09  halves  +2.02  -4.55  share of contracts  0.2%  window-equal  +8.71 ± 6.37  
+ buyer paid  80- 99c, minute  2- 5:  -4.27 ± 3.68  halves  -0.69  -4.71  share of contracts  1.2%  window-equal  +2.37 ± 3.19  
+ buyer paid  80- 99c, minute  5-10:  -1.31 ± 2.62  halves  -1.36  -1.30  share of contracts  6.2%  window-equal  +1.88 ± 2.03  
+ buyer paid  80- 99c, minute 10-15:  +0.71 ± 2.01  halves  +2.19  +0.56  share of contracts 12.8%  window-equal  -0.84 ± 0.87  
+
+TEST 4 record C, 1 cent under the asking price at 2 minutes
+ orders 1200 won 51.9% paying the ask: -3.18 ± 2.79 ($100 order fee -2.92 ± 2.79)
+ any trade at the offer           filled  98.8%  won if filled  51.3%  won if not 100.0%   a filled offer -0.75 ± 2.82   an order -0.74 ± 2.79   against paying +2.44 ± 0.29 ($100 fee +2.19 ± 0.29)
+ a buyer paid the offer or less   filled  94.5%  won if filled  49.2%  won if not  98.5%   a filled offer -2.88 ± 2.95   an order -2.72 ± 2.78   against paying +0.46 ± 0.61 ($100 fee +0.21 ± 0.61)
+ 8,000 contracts first            filled  95.7%  won if filled  49.7%  won if not 100.0%   a filled offer -2.35 ± 2.91   an order -2.25 ± 2.78   against paying +0.94 ± 0.52 ($100 fee +0.68 ± 0.52)
+ a trade below it                 filled  95.6%  won if filled  49.7%  won if not 100.0%   a filled offer -2.39 ± 2.92   an order -2.29 ± 2.79   against paying +0.90 ± 0.54 ($100 fee +0.64 ± 0.54)
+ contracts sold to buyers at the offer price, among filled: median 2258.23

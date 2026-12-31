@@ -1,0 +1,6 @@
+TEST 2 windows fitted 21084 scored 14057 
+ weights [ 0.011  1.061  0.189 -0.232 -0.158 -0.024]
+ error: Kalshi 0.22253  price refitted 0.22256  with flow 0.22262
+ gain from flow -0.64 ± 1.08 (x 0.0001)  against Kalshi -0.92 ± 1.65
+ luck does as well 0.91
+ bets at 3 cents or more: 0
