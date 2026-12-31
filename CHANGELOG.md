@@ -2,6 +2,14 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-31: "With the rush" leaves the tournament, and a test in oil, gas and metals starts
+
+John's yes to both, Dec 31, 2 PM ET.
+
+- "With the rush" ends with the window that is open when this goes live. Its record is saved for good under `left` in `/tournament`, like the five of Dec 30. Nobody replaces it. Why: 14,289 bets over a year of Kalshi's own trades lost 3.4¢ each, and it lost in Kalshi's other 15-minute markets too.
+- Forward record E: near-certain favorites (95¢ or more at the end of minute 8) in eight oil, gas and metals markets, windows from Jan 1, 2027. The board doesn't run it: `research/forward-e/score.py` scores it from Kalshi's public record.
+- 13 strategies still run, 4 of them outside the tournament (`OUTSIDE = 4`), so after the Jan 4 checks the weakest here still leaves, as John decided on Dec 30. Nobody else's start, picks or numbers change.
+
 ## 2026-12-30: the near-certain favorite comes off the graph
 
 John asked for it, minutes after it went on. The $1,000 card is as it was before: six lines, eleven strategies. It stays in the scorecard's menu, on the thresholds card and on its own card, and its test runs on unchanged. The count of windows without minute prices moved to the scorecard's note.

@@ -442,10 +442,14 @@ function reportOn(all, { t, since, missed, lastMiss, own }) {
 // board's bet, its saved rows, its paper offers or its running tests. The rules were fixed on Dec 28, 2026, before the first window counted.
 // A shadow is judged after 7, 14, 21 and 28 days and at no other time, only on windows that opened after it was written down here.
 // checks: a longer trial, one check a week. Its share of luck is split over more checks, so each of its checks is harder to pass.
-const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, CAP = 12, OUTSIDE = 3, STABLE = CAP - OUTSIDE, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
-// John's cap of Dec 30, 2026: 12 live shadows in the whole project. OUTSIDE: rest first, the bidding record and the near-certain favorite (all in /shadows), which run beside the tournament.
+const DAY = 24 * 60 * MIN, CHECK_EVERY = 7 * DAY, CHECKS = 4, CAP = 12, OUTSIDE = 4, STABLE = CAP - OUTSIDE, LEAST_WINDOWS = 300, LEAST_BETS = 30, LEAST_MOOD = 50;
+// John's cap of Dec 30, 2026: 12 live shadows in the whole project. OUTSIDE: rest first, the bidding record and the near-certain favorite (all in /shadows), which run beside the tournament,
+// and forward record E, the near-certain favorite in oil, gas and metals, which is scored from Kalshi's public record (research/forward-e) and not by this board.
 // These five made the least a bet in the tournament that day. They were cut to fit the cap, which is no verdict on their ideas; their records stay.
 const CUTS = { from: Date.UTC(2026, 11, 30, 21), ids: ["jumpy3", "mix1", "fresh3", "amfav", "fav"], why: "cut to John's cap of 12 shadows: one of the five that made the least a bet. Not a verdict" };
+// John's word of Dec 31, 2026, 2 PM ET: "With the rush" leaves to make room for record E. It ends like the five, and its record stays.
+const OUT = { from: Date.UTC(2026, 11, 31, 20), ids: ["flow"], why: "taken out on John's word to make room for the oil, gas and metals test. It lost 3.4¢ a bet over a year of past trades" };
+const GONE = [CUTS, OUT];
 // The near-certain favorite made 13. John's word of Dec 30, 2026, 10:04 PM ET: 13 run until the checks of Jan 4, then the weakest leaves. Nobody is replaced
 // before that, so if a check retires one, that is the one. If not, once every shadow has had its first check, the one with the lowest average a bet goes.
 const ROOM_AT = Date.UTC(2027, 0, 4, 19, 45), ROOM_WHY = "cut to John's cap of 12 shadows after the Jan 4 checks: it made the least a bet. Not a verdict";
@@ -580,10 +584,10 @@ function ruling(e, s, need) {
 }
 // The list of who is running. next: when the next window opens. Everyone starts there, so nobody is judged on a window seen before.
 const running = (st) => st.list.filter((e) => !e.to), champOf = (st) => st.champs[st.champs.length - 1].id, triesOf = (st) => st.list.filter((e) => !e.back).length;
-const benchOf = (st) => ENTRANTS.slice(1).filter((x) => !CUTS.ids.includes(x.id) && !st.list.some((e) => e.id === x.id) && x.id !== champOf(st)).map((x) => x.id);
+const benchOf = (st) => ENTRANTS.slice(1).filter((x) => !GONE.some((g) => g.ids.includes(x.id)) && !st.list.some((e) => e.id === x.id) && x.id !== champOf(st)).map((x) => x.id);
 function refill(st, next) { for (const id of benchOf(st)) { if (running(st).length >= STABLE) break; st.list.push({ id, from: next, checks: [] }); } return st; }
-// Ends the shadows on the cut list with the last window they took part in, once. Nobody replaces them. true if anything changed.
-function trim(st, next) { const out = running(st).filter((e) => !e.back && CUTS.ids.includes(e.id) && e.from < CUTS.from); for (const e of out) { e.to = next; e.why = CUTS.why; } return out.length > 0; }
+// Ends the shadows on the cut lists with the last window they took part in, once. Nobody replaces them. true if anything changed.
+function trim(st, next) { let any = false; for (const g of GONE) for (const e of running(st)) if (!e.back && g.ids.includes(e.id) && e.from < g.from) { e.to = next; e.why = g.why; any = true; } return any; }
 // next: the last window it takes part in. windowsOf: as for the judge. Once the list is back to its size this never does anything again.
 function makeRoom(st, t, next, windowsOf) {
   const on = running(st);
@@ -824,7 +828,7 @@ export class BoardLog extends DurableObject {
     const st = this.meta("stable");
     if (!st) return { started: null };
     const status = (id) => (champOf(st) === id ? "champion" : running(st).some((e) => e.id === id) ? "running" : st.list.some((e) => e.id === id) ? "retired" : "bench"), picks = this.picks(), results = new Map([...this.kept.values()].map((x) => [x.row.close, x.row.result]));
-    return { ...standings(st, this.now(), (e, end, champ) => this.windowsOf(e, end, champ), true), champions: st.champs, history: st.list, cap: { shadows: CAP, here: STABLE, outside: OUTSIDE, ...(running(st).length > STABLE ? { note: running(st).length + OUTSIDE + " strategies run on the board for now, one over the limit of 12. After the checks on Jan 4 the one with the lowest average a bet here leaves, unless a check retires one first." } : {}) }, sure: this.sure(true), left: st.list.filter((e) => e.to).map((e) => ({ id: e.id, name: entrant(e.id)?.name ?? e.id, until: new Date(e.to).toISOString().slice(0, 16) + "Z", why: e.why, record: e.record ?? "its last window has not settled yet" })), ideas: ENTRANTS.map(({ id, name, family, at, past, why }) => ({ id, name, family, status: status(id), secondsIn: at, backtestCentsPerBet: past, why })),
+    return { ...standings(st, this.now(), (e, end, champ) => this.windowsOf(e, end, champ), true), champions: st.champs, history: st.list, cap: { shadows: CAP, here: STABLE, outside: OUTSIDE, ...(running(st).length > STABLE ? { note: running(st).length + OUTSIDE + " strategies run for now, one over the limit of 12. Four of them run outside this table. After the checks on Jan 4 the one with the lowest average a bet here leaves, unless a check retires one first." } : {}) }, sure: this.sure(true), left: st.list.filter((e) => e.to).map((e) => ({ id: e.id, name: entrant(e.id)?.name ?? e.id, until: new Date(e.to).toISOString().slice(0, 16) + "Z", why: e.why, record: e.record ?? "its last window has not settled yet" })), ideas: ENTRANTS.map(({ id, name, family, at, past, why }) => ({ id, name, family, status: status(id), secondsIn: at, backtestCentsPerBet: past, why })),
       lastWindows: last ? [...picks].slice(-last).map(([close, q]) => ({ close, result: results.get(close) ?? null, q })) : [] };
   }
   // What every strategy did, by window, oldest first. Read from storage once and then kept in memory.
