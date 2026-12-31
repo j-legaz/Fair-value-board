@@ -2,6 +2,14 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: the near-certain favorite on the graph and the scorecard, and 13 strategies until Jan 4
+
+John asked for both.
+
+- "Near-certain favorite" is now a line on the $1,000 graph, a row in its table, the last choice in the scorecard's menu and the last row of "Profit at other thresholds". For looking only: its own card stays the test, which counts windows from Dec 30, 10 PM ET. These places also show the windows before that.
+- Its bets come from the host (`sure.all` in `/tournament`: window, side, price), because they are bought at Kalshi's minute-8 price, which the page doesn't have. If they don't come, the page is as it was. Windows whose minute prices aren't saved yet are skipped, and the graph's note counts them.
+- 13 strategies run until the checks of Jan 4, 2027 (`makeRoom`). If a check retires one, nobody replaces it. If none does, the one with the lowest average a bet leaves after the last check that day, with its record saved, and it is marked as no verdict. Once, and never a former champion. The judge, its rules and its days are unchanged.
+
 ## 2026-12-30: a new test, near-certain favorites
 
 John asked for it by name, ahead of his freeze ("Add the new test anyways"). Forward record D: at the end of minute 8, one contract of the side that costs more, only if its asking price is 95 cents or more, held to the end. Windows that open from Dec 30, 10 PM ET. Judged once, at 2,800 bets or on Aug 31, 2027; it passes only if the average is above zero by more than its range. The rule was written down before the first window it counts had opened (`forward-records.md` in the project).
