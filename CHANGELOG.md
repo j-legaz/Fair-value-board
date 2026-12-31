@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: the near-certain favorite comes off the graph
+
+John asked for it, minutes after it went on. The $1,000 card is as it was before: six lines, eleven strategies. It stays in the scorecard's menu, on the thresholds card and on its own card, and its test runs on unchanged. The count of windows without minute prices moved to the scorecard's note.
+
 ## 2026-12-30: the near-certain favorite on the graph and the scorecard, and 13 strategies until Jan 4
 
 John asked for both.
