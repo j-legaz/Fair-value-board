@@ -25,14 +25,15 @@ async function open(list, width = 390) {
 }
 const same = (name, got, want) => ok(name, J(got) === J(want), "\n  got  " + J(got) + "\n  want " + J(want));
 let x = await open([...rows].reverse());
-const bars = async () => (await x.read("#barRows tr")).map((r) => r[1]), cell = (h) => h.length ? [say(h).now, say(h).of, say(h).trend] : ["no bets"], all = (set) => [...BARS.map((m) => won(set, at(m))), won(set, always), won(set, near)].map(cell);
+const bars = async () => (await x.read("#barRows tr")).map((r) => r[1]), cell = (h) => h.length ? [say(h).now, say(h).of, say(h).trend] : ["no bets"], all = (set) => [...BARS.map((m) => won(set, at(m))), won(set, always), won(set, near), won(set, three)].map(cell);
 ok("the made-up windows show every kind of trend", ["▲", "▼", "few"].every((k) => all(rows).some((c) => (c[2] || "").endsWith(k))), J(all(rows)));
-same("thresholds card, all ten", await bars(), all(rows));
+same("thresholds card, all eleven", await bars(), all(rows));
 await x.p.selectOption("#barMood", "jumpy"); same("thresholds card, jumpy only", await bars(), all(rows.filter(jumpy))); await x.p.selectOption("#barMood", "all");
 const score = async () => [await x.tile("sWin"), await x.tile("sRate"), (await x.tile("sTrend")).trim()], tiles = (h) => { const s = say(h, "–"); return [s.of, s.now, s.trend.replace("trend ", "")]; };
 same("scorecard, the 3¢ rule", await score(), tiles(won(rows, at(3))));
 await x.p.selectOption("#barPick", "near"); same("scorecard, the favorite up to 55¢", await score(), tiles(won(rows, near))); await x.p.selectOption("#logMood", "calm"); same("scorecard, calm only", await score(), tiles(won(rows.filter((r) => !jumpy(r)), near)));
-await x.p.selectOption("#barPick", "3"); await x.p.selectOption("#logMood", "all");
+await x.p.selectOption("#barPick", "run"); same("scorecard, against 3 in a row, calm only", await score(), tiles(won(rows.filter((r) => !jumpy(r)), three))); await x.p.selectOption("#logMood", "all"); same("scorecard, against 3 in a row", await score(), tiles(won(rows, three)));
+await x.p.selectOption("#barPick", "3");
 const mood = (await x.read("#moodRows tr")).filter((r) => r.length === 3).map((r) => r.slice(1).map((c) => c.slice(1, 4))), kinds = [false, true].map((j) => [0, 3].map((m) => { const s = say(won(rows.filter((r) => jumpy(r) === j), at(m))); return [s.of + " won", s.now + " so far", s.trend]; }));
 same("calm and jumpy", mood, [...kinds, ...kinds]);
 same("near coin flips", [(await x.tile("coinTrend")).trim(), await x.tile("coinOf")], [tiles(won(rows, near))[2], say(won(rows, near)).of]);

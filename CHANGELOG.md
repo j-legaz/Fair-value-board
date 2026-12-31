@@ -2,6 +2,10 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-30: "Against 3 in a row" on the scorecard
+
+John asked for it. The last choice in the scorecard's menu, now labeled "Least edge, or another rule", and the last row of "Profit at other thresholds": once three windows in a row have settled the same way, bet the other side of the next one, whatever it costs. One $1 contract at the price saved with the window, after Kalshi's fee. The three windows before it count even when they are outside the market or time range being shown; a missing window breaks the run. A what-if like the others: the board still bets by the 3 cent rule. The fair test is the tournament's own record of it, on windows since Dec 28, which is unchanged. Page only: no bet, saved window or running test changes. `test/bars.test.mjs`, `test/rate.test.mjs` and `test/range.test.mjs` recount it.
+
 ## 2026-12-30: arrows on the favorite grid
 
 John asked for trending arrows on "The favorite by price limit and minute". In the profit view each cell now has an arrow beside its cents: up if its last 20 bets made more a bet than all of its bets so far, down if less, "=" if the same to a tenth of a cent. Shown from the 21st bet, like the trend on the other cards. The share-won view is unchanged. Page only: no bet, saved window or running test changes. `test/grid.test.mjs` recounts every arrow.

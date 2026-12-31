@@ -17,7 +17,8 @@ async function open(list, width = 390) {
 }
 // ---- the second count
 const money = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(1) + "¢", pct = (a) => Math.round(100 * a.filter((x) => x).length / a.length);
-const bets = { 3: (r) => r.my.edge >= 3 ? r.my.side : null, near: (r) => Math.max(r.upAsk, r.downAsk) <= 55 && r.upAsk !== r.downAsk ? (r.upAsk > r.downAsk ? "up" : "down") : null };
+const bets = { 3: (r) => r.my.edge >= 3 ? r.my.side : null, near: (r) => Math.max(r.upAsk, r.downAsk) <= 55 && r.upAsk !== r.downAsk ? (r.upAsk > r.downAsk ? "up" : "down") : null,
+  run: (r) => { const i = rows.indexOf(r), p = rows.slice(Math.max(0, i - 3), i).map((y) => y.result); return p.length === 3 && new Set(p).size === 1 ? p[0] === "up" ? "down" : "up" : null; } };      // the three before count even when they are outside the range or in the other market
 function want(windows, rule, mood) {
   const all = rows.slice(windows ? N - windows : 0).filter((r) => mood === "all" || (r.move === 90) === (mood === "jumpy")), done = all.filter((r) => r.result), put = done.map((r) => [bets[rule](r), r]).filter((x) => x[0]);
   const pay = put.map(([s, r]) => { const a = s === "up" ? r.upAsk : r.downAsk; return (s === r.result ? 100 : 0) - a - fee(a); }), hit = put.map(([s, r]) => s === r.result), n = pay.length, sum = pay.reduce((a, v) => a + v, 0), avg = sum / n, now = pct(hit), last = pct(hit.slice(-20));
@@ -28,8 +29,8 @@ const RANGES = [["Last 6 hours", 24], ["Last 12 hours", 48], ["Last day", 96], [
 let x = await open([...rows, ...old].reverse()); const start = await x.card(), graph = () => x.p.$$eval("#framePick button", (e) => e.find((y) => y.getAttribute("aria-pressed") === "true").textContent), cards = () => x.p.evaluate(() => ["barCard", "moodCard", "coinCard", "growCard"].map((i) => document.getElementById(i).textContent).join("|"));
 ok("opens on all, and longer ranges wait for more history", (await x.frames()) === "6H,12H,1D,3D,5D,1W off,1M off,All on" && /^1W and 1M turn on once/.test(await x.p.textContent("#logFrameNote")) && !(await x.p.isVisible("#whatIf")), await x.frames());
 const others = await cards();
-for (const rule of ["3", "near"]) for (const mood of ["all", "jumpy", "calm"]) { await x.p.selectOption("#barPick", rule); await x.p.selectOption("#logMood", mood); const bad = [];
-  for (const [name, n] of RANGES) { await pick(x, name); const got = J(await x.card()), exp = J(want(n, rule, mood)); if (got !== exp) bad.push("\n  " + name + "\n  got  " + got + "\n  want " + exp); } ok("every range matches the second count: " + (rule === "3" ? "3¢ rule, " : "favorite up to 55¢, ") + mood, !bad.length, bad.join("")); }
+for (const rule of ["3", "near", "run"]) for (const mood of ["all", "jumpy", "calm"]) { await x.p.selectOption("#barPick", rule); await x.p.selectOption("#logMood", mood); const bad = [];
+  for (const [name, n] of RANGES) { await pick(x, name); const got = J(await x.card()), exp = J(want(n, rule, mood)); if (got !== exp) bad.push("\n  " + name + "\n  got  " + got + "\n  want " + exp); } ok("every range matches the second count: " + ({3: "3¢ rule, ", near: "favorite up to 55¢, ", run: "against 3 in a row, "})[rule] + mood, !bad.length, bad.join("")); }
 await x.p.selectOption("#barPick", "3"); await x.p.selectOption("#logMood", "all"); await pick(x, "Last 3 days"); const note = () => x.p.textContent("#whatIf");
 ok("the range is said in words", (await note()) === "Only windows from the last 3 days are counted, forecast error included. The CSV keeps every window." && (await x.frames()) === "6H,12H,1D,3D on,5D,1W off,1M off,All", await note());
 await x.p.selectOption("#logMood", "jumpy"); ok("and with a market", /^Only jumpy windows are counted.*Of those, only the last 3 days\. The CSV keeps every window\.$/.test(await note()), await note()); await x.p.selectOption("#logMood", "all");
