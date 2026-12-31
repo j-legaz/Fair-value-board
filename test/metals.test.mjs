@@ -1,0 +1,42 @@
+// The oil, gas and metals test: books saved at the end of minute 8, fills limited to what was for sale, results added later. Also the hours Kalshi is closed, and the page's price history.
+import { load, ok, finish, storage } from "./lib.mjs";
+const W = await load("metalTicker, metalBet, fillOf, perContract, metalsReport, deepSides, shutAt, shutBetween, historyFilled, METALS, DEEP_FROM, upstream");
+const RD = Date; let T = RD.parse("2027-01-04T15:00:00Z"); globalThis.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(T); } static now() { return T; } };
+const at = (s) => RD.parse(s), close = (s) => W.metalTicker("KXWTI15M", at(s)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+ok("a window's name is built from its closing time in New York", close("2026-12-31T20:00:00Z") === "KXWTI15M-26DEC311500-00" && close("2027-01-01T05:00:00Z") === "KXWTI15M-27JAN010000-00" && close("2027-03-15T13:45:00Z") === "KXWTI15M-27MAR150945-45", close("2027-03-15T13:45:00Z"));
+ok("only the eight markets can be asked for", W.upstream("deep/KXWTI15M-26DEC311500-00", {})[0].endsWith("/markets/KXWTI15M-26DEC311500-00/orderbook?depth=10") && W.upstream("deep/KXETH15M-26DEC311500-00", {}) === null && W.upstream("ended/KXGOLD15M-26DEC311500-00", {})[0].endsWith("/markets/KXGOLD15M-26DEC311500-00"));
+const b = W.deepSides({ orderbook_fp: { yes_dollars: [["0.9500", "9"], ["0.9680", "40.5"]], no_dollars: [["0.0200", "500"], ["0.0290", "30"], ["0.0300", "20.4"]] } });
+ok("sellers are read from the other side's buyers, cheapest first", same(b, { up: [[97, 20.4], [97.1, 30], [98, 500]], down: [[3.2, 40.5], [5, 9]] }), JSON.stringify(b));
+ok("the bet is the dearer side, only from 95 to under 100", W.metalBet(b).side === "up" && W.metalBet(b).ask === 97 && W.metalBet({ up: [[94.9, 5]], down: [[6, 5]] }) === null && W.metalBet({ up: [[97, 5]], down: [] }) === null && W.metalBet({ why: "HTTP 404" }) === null);
+const only = W.fillOf(b.up, 100, 0), half = W.fillOf(b.up, 100, 0.5), one = W.fillOf(b.up, 100, 1), f = (p) => p + 7 * (p / 100) * (1 - p / 100);
+ok("at the asking price only: what was for sale there, in whole contracts", only.n === 20 && Math.abs(only.cost - 20 * f(97)) < 1e-9, JSON.stringify(only));
+ok("half a cent more reaches the next price", half.n === 50 && Math.abs(half.cost - 20 * f(97) - 30 * f(97.1)) < 1e-9); ok("a cent more fills the $100 and no further", one.n === 102 && one.cost <= 10000 && one.cost + f(98) > 10000, JSON.stringify(one));
+const p = W.perContract([{ n: 100, cost: 9720, won: true, ask: 97, day: "a" }, { n: 100, cost: 9720, won: false, ask: 97, day: "b" }]); ok("profit is counted per contract bought", p.centsAContract === -47.2 && p.contracts === 200 && p.lost === 1 && p.dollars === -94.4, JSON.stringify(p));
+// the logger, through a made-up exchange
+let fail = "", asked = []; const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s }), iso = (t) => new RD(t).toISOString(), closeOf = (t) => Math.floor(t / 9e5) * 9e5 + 9e5; let res = "";
+globalThis.fetch = async (u) => { u = new URL(u); const c = closeOf(T), q = u.pathname; asked.push(q);
+  if (/KX(WTI|GOLD)15M/.test(q)) { if (q.endsWith("/orderbook")) return J({ orderbook_fp: { yes_dollars: [["0.9600", "9"]], no_dollars: [["0.0300", "70"], ["0.0250", "500"]] } }); return J({ market: { result: res } }); }
+  if (/KX(BRENT|NATGAS|SILVER|COPPER|PLATINUM|PALLADIUM)15M/.test(q)) return J({}, 404);
+  if (q.endsWith("/candles")) { const end = Math.floor(T / 6e4) * 60 - 240; return J([...Array(130)].map((_, i) => [end - 60 * i, 0, 0, 0, 90000 + i % 7, 1])); }
+  if (q.endsWith("/ticker")) return J({ bid: "90010", ask: "90012", price: "90011" }); if (q.endsWith("/Ticker")) return J({ result: { X: { b: ["90010"], a: ["90012"], c: ["90011"] } } }); if (q.includes("/ticker/btcusd")) return J({ bid: "90010", ask: "90012", last: "90011" });
+  if (q.endsWith("/markets")) return J({ markets: [{ ticker: "KXBTC15M-" + c, floor_strike: 90000, close_time: iso(c), open_time: iso(c - 9e5), yes_ask_dollars: "0.55", no_ask_dollars: "0.47" }] });
+  if (q.endsWith("/orderbook")) return J({ orderbook_fp: { yes_dollars: [["0.53", "5"]], no_dollars: [["0.45", "5"]] } });
+  return J({ market: { ticker: "x", result: "" } }); };
+const { ctx, clock } = storage(), L = new W.BoardLog(ctx, {}); await L.wake();
+const run = async (to) => { to = at(to); while (T < to) { T = Math.min(to, Math.max(T + 1000, clock.alarm)); if (T >= clock.alarm) await L.alarm(); } };
+await run("2027-01-04T15:07:59Z"); ok("nothing is saved before the end of minute 8", L.deepRows(0).length === 0); await run("2027-01-04T15:08:10Z");
+const w = L.deepRows(0)[0]; ok("the eight books are saved within 2 seconds of the mark", L.deepRows(0).length === 1 && w.close === at("2027-01-04T15:15:00Z") && w.late <= 2 && w.books.WTI.up[0][0] === 97 && w.books.Brent.why === "HTTP 404", JSON.stringify(w)); const before = JSON.stringify(w.books);
+await run("2027-01-04T15:14:00Z"); ok("no result before the close", same(L.deepRows(0)[0].results, {})); await run("2027-01-04T15:17:10Z"); ok("an unsettled window waits", same(L.deepRows(0)[0].results, {})); res = "yes"; await run("2027-01-04T15:20:10Z");
+ok("then gets its results, and the books stay as they were", same(L.deepRows(0)[0].results, { WTI: "yes", gold: "yes" }) && JSON.stringify(L.deepRows(0)[0].books) === before, JSON.stringify(L.deepRows(0)[0].results));
+let m = await L.metals(); ok("the report counts only what was for sale", m.counted.bets === 2 && m.counted.atTheAskingPrice.contracts === 140 && m.counted.upToHalfACentMore.contracts === 204 && m.counted.forSale.typicalAtTheAskingPrice === 70 && m.beforeTheStart.bets === 0 && m.counted.atTheAskingPrice.centsAContract === 2.8, JSON.stringify(m.counted));
+const csv = (await L.metalsCsv(0, true)).trim().split("\n"); ok("raw lines, one a market with a bet", csv.length === 3 && csv[1].startsWith(at("2027-01-04T15:15:00Z") + ",WTI,") && csv[1].includes(",up,97,70,yes,97:70 97.5:500,4:9"), csv[1]);
+ok("the Bitcoin window of that quarter hour was logged on time", (await L.read(-1)).rows.some((r) => r.close === at("2027-01-04T15:15:00Z") && r.loggedAt - (r.close - 9e5) <= 122e3));
+const old = W.metalsReport([{ close: W.DEEP_FROM, late: 1, books: { WTI: w.books.WTI }, results: { WTI: "no" } }, { close: W.DEEP_FROM + 9e5, late: 1, books: { WTI: w.books.WTI }, results: { WTI: "no" } }], T); ok("windows that opened before Jan 1 are kept apart", old.beforeTheStart.bets === 1 && old.counted.bets === 1);
+// closed hours
+const thu = (h) => at("2026-12-31T" + h + ":00Z"); ok("Thursday 3 to 5 AM in New York is closed: 8 windows", W.shutBetween(at("2026-12-31T00:00:00Z"), at("2027-01-01T00:00:00Z")).length === 8 && W.shutAt(thu("08:15")) && W.shutAt(thu("10:00")) && !W.shutAt(thu("08:00")) && !W.shutAt(thu("10:15")) && !W.shutAt(at("2026-12-30T08:15:00Z"))); ok("in summer time too", W.shutAt(at("2027-07-08T07:15:00Z")) && !W.shutAt(at("2027-07-08T09:15:00Z")));
+{ const s = storage(), G = new W.BoardLog(s.ctx, {}); T = at("2026-12-31T19:00:00Z"); G.meta("since", at("2026-12-23T01:24:41Z")); G.meta("seen", at("2026-12-31T18:45:00Z")); G.meta("missed", 16); ok("the 16 windows of Dec 24 and Dec 31 are told apart from missed ones, and the saved count stays", same(G.gaps(), { missed: 0, shut: 16 }) && G.meta("missed") === 16, JSON.stringify(G.gaps())); G.meta("missed", 19); ok("a real miss still shows", same(G.gaps(), { missed: 3, shut: 16 }));
+  G.sql.exec("INSERT INTO rows (id, close, open, tries, retry, data) VALUES ('x', ?, 0, 0, 0, '{}')", thu("09:00")); G.shutSeen = null; ok("a Thursday with a logged window in those hours counts as open", same(G.gaps(), { missed: 11, shut: 8 }), JSON.stringify(G.gaps())); }
+// the page's price history
+T = at("2027-01-04T15:21:30Z"); { const own = [18, 19, 20, 21].map((i) => [at("2027-01-04T15:" + i + ":00Z"), 91000 + i]), env = { BOARD_LOG: { idFromName: () => 1, get: () => ({ ownMinutes: async () => own }), getByName: () => ({ ownMinutes: async () => own }) } }, a = await W.historyFilled(env), r = JSON.parse(a.body), top = r.map((x) => x[0]).sort((x, y) => y - x);
+  ok("minutes Coinbase hasn't given yet come from the board's own", top[0] === at("2027-01-04T15:20:00Z") / 1000 && r.find((x) => x[0] === top[0])[4] === 91021 && top.every((x, i) => !i || top[i - 1] - x === 60), top.slice(0, 5).map((x) => iso(x * 1000)).join()); }
+finish();

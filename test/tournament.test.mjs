@@ -1,7 +1,8 @@
 // The tournament: it must never touch the board's own bets, must see only what the board saw, and must judge by the rules written down.
 import http from "http"; import { load, storage, ok, finish, source } from "./lib.mjs";
 const NAMES = "ENTRANTS, pickOf, duel, ruling, judge, newStable, running, champOf, benchOf, triesOf, standings, trim, CUTS, OUT, CAP, OUTSIDE, makeRoom, ROOM_AT, barFor, zFor, flowOf, centsOf, missOf, betAt, DAY, CHECK_EVERY, STABLE, LEAST_WINDOWS, pushOf";
-const W = await load(NAMES), M15 = 9e5, HOUR = 36e5, D = W.DAY, by = (id) => W.ENTRANTS.find((x) => x.id === id);
+const SHUT = "BENCH_SHUT = Date.UTC(2026, 11, 31, 20)", open = (x) => { if (x.split(SHUT).length !== 2) throw new Error("moved"); return x.replace(SHUT, "BENCH_SHUT = 9e15"); }; // the checks below were written while the bench could still fill a place
+const W = await load(NAMES, open), M15 = 9e5, HOUR = 36e5, D = W.DAY, by = (id) => W.ENTRANTS.find((x) => x.id === id);
 
 // ---- the strategies, on examples worked out by hand
 const close = Date.parse("2026-12-29T15:00:00Z"); // 10 AM in New York
@@ -106,7 +107,7 @@ const B = "http://127.0.0.1:" + srv.address().port, env = { KALSHI_BASE: B + "/k
 const asWas = (x, n = 15) => { const y = x.replace("STABLE = CAP - OUTSIDE,", "STABLE = " + n + ",").replace(/ids: \["jumpy3"[^\]]*\], why/, "ids: [], why").replace('ids: ["flow"]', "ids: []"); if (y === x) throw new Error("moved"); return y; }; // the tournament before the cut, with all 15
 async function run(hours, change, setup = () => {}, today = false) { // plays the alarm clock forward
   const quiet = (x) => (change ? change(today ? x : asWas(x)) : today ? x : asWas(x)).replace("async leadDue() {", "async leadDue() { return Infinity;"); // lead.test.mjs checks that measuring changes nothing here
-  const L = await load(NAMES, quiet), s = storage(), log = new L.BoardLog(s.ctx, env); NOW = START + 5e3; log.now = () => NOW; const real = Date.now; Date.now = () => NOW; setup(log, s);
+  const L = await load(NAMES, (x) => open(quiet(x))), s = storage(), log = new L.BoardLog(s.ctx, env); NOW = START + 5e3; log.now = () => NOW; const real = Date.now; Date.now = () => NOW; setup(log, s);
   try { await log.wake(); const end = START + hours * HOUR; while (s.clock.alarm != null && s.clock.alarm < end) { NOW = Math.max(NOW + 1, s.clock.alarm); s.clock.alarm = null; await log.alarm(); } const rows = (await log.read(-1)).rows, stats = await log.report(), full = await log.tournament(500).catch(() => null); return { L, log, s, rows, stats, full }; } finally { Date.now = real; }
 }
 const plain = await run(4, (x) => x.replace("async shade(row, s, seen) {", "async shade(row, s, seen) { return;").replace("judgeDue() {", "judgeDue() { return;")), full = await run(4);
@@ -127,7 +128,7 @@ ok("the report stays short", JSON.stringify(full.stats).length < 9000, JSON.stri
 const ask = async (u) => (await W.default.fetch(new Request("http://b.test" + u), {})).status; ok("the trade list is not passed on to visitors", (await ask("/feed/trades/KXBTC15M-T1798464600000/1798464600")) === 404 && (await ask("/tournament")) === 503);
 // ---- going live: the board running now has 12 shadows. The three new ones must start by themselves, and nobody else may be touched.
 { const was = await run(3, (x) => x.replace("STABLE = 15,", "STABLE = 12,").replace(/  \{ id: "(early5|early5back|fadehour)".*\n/g, "")), st = JSON.stringify(was.s.db.prepare("SELECT v FROM meta WHERE k = 'stable'").all()[0]), had = JSON.parse(JSON.parse(st).v), picksWere = was.s.db.prepare("SELECT * FROM picks ORDER BY close").all();
-  const L = await load(NAMES, asWas), log = new L.BoardLog(was.s.ctx, env), at = NOW, real = Date.now; log.now = () => NOW; Date.now = () => NOW;
+  const L = await load(NAMES, (x) => open(asWas(x))), log = new L.BoardLog(was.s.ctx, env), at = NOW, real = Date.now; log.now = () => NOW; Date.now = () => NOW;
   try { await log.wake(); while (was.s.clock.alarm != null && was.s.clock.alarm < at + 2 * HOUR) { NOW = Math.max(NOW + 1, was.s.clock.alarm); was.s.clock.alarm = null; await log.alarm(); }
     const now = JSON.parse(was.s.db.prepare("SELECT v FROM meta WHERE k = 'stable'").all()[0].v), added = now.list.slice(12), t = await log.tournament(500), later = was.s.db.prepare("SELECT * FROM picks ORDER BY close").all();
     ok("going live: the 12 already running keep their start and their record", had.list.length === 12 && JSON.stringify(now.list.slice(0, 12)) === JSON.stringify(had.list) && JSON.stringify(now.champs) === JSON.stringify(had.champs) && JSON.stringify(later.slice(0, picksWere.length)) === JSON.stringify(picksWere), JSON.stringify(now.list.map((e) => e.id)));
@@ -138,7 +139,7 @@ const ask = async (u) => (await W.default.fetch(new Request("http://b.test" + u)
   } finally { Date.now = real; } }
 // ---- going live with the cut: 15 are running. Five must end with the window now open, keep their record for good, and change nothing else.
 { const was = await run(3), had = JSON.parse(was.s.db.prepare("SELECT v FROM meta WHERE k = 'stable'").all()[0].v), picksWere = JSON.stringify(was.s.db.prepare("SELECT * FROM picks ORDER BY close").all().slice(0, -1)), at = NOW, real = Date.now;
-  const go = async (change) => { const L = await load(NAMES, change), copy = storage(); for (const q of was.s.db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").all()) { try { copy.db.exec(q.sql); } catch {} }
+  const go = async (change) => { const L = await load(NAMES, (x) => open(change(x))), copy = storage(); for (const q of was.s.db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").all()) { try { copy.db.exec(q.sql); } catch {} }
     for (const { name } of was.s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) for (const r of was.s.db.prepare("SELECT * FROM " + name).all()) { const k = Object.keys(r); copy.db.prepare("INSERT OR REPLACE INTO " + name + " (" + k.join() + ") VALUES (" + k.map(() => "?").join() + ")").run(...Object.values(r)); }
     copy.clock.alarm = was.s.clock.alarm; const log = new L.BoardLog(copy.ctx, env); NOW = at; log.now = () => NOW; Date.now = () => NOW;
     try { await log.wake(); while (copy.clock.alarm != null && copy.clock.alarm < at + 9 * HOUR) { NOW = Math.max(NOW + 1, copy.clock.alarm); copy.clock.alarm = null; await log.alarm(); } return { log, rows: (await log.read(-1)).rows, t: await log.tournament(500), st: JSON.parse(copy.db.prepare("SELECT v FROM meta WHERE k = 'stable'").all()[0].v), picks: copy.db.prepare("SELECT * FROM picks ORDER BY close").all(), short: await log.report() }; } finally { Date.now = real; } };
@@ -152,4 +153,10 @@ const ask = async (u) => (await W.default.fetch(new Request("http://b.test" + u)
   { const c = await go(still), f = c.st.list.find((e) => e.id === "flow"); ok("With the rush leaves the same way: the board's rows and everyone else's numbers don't change", JSON.stringify(c.rows) === JSON.stringify(b.rows) && f.to === end && f.why === W.OUT.why && JSON.stringify(c.st.list.filter((e) => e.id !== "flow")) === JSON.stringify(b.st.list.filter((e) => e.id !== "flow")) && c.t.shadows === 9 && c.t.everTried === 15 && c.t.table.every((x) => JSON.stringify(x) === JSON.stringify(b.t.table.find((y) => y.id === x.id))) && JSON.stringify([f.record.windows, f.record.cents]) === JSON.stringify(sums("flow")) && c.picks.every((r) => r.close <= end || !JSON.parse(r.data).flow), JSON.stringify([f, sums("flow"), c.t.shadows]));
     ok("then 13 run, and the card says so", /^13 strategies run for now, one over the limit of 12\. Four of them run outside this table\. After the checks on Jan 4 /.test(c.t.cap.note) && c.t.events.some((x) => x.id === "flow" && x.what === W.OUT.why), c.t.cap.note); }
   ok("the short report names the cuts", b.short.tournament.events.filter((x) => /cap of 12/.test(x.what)).length === 5 && JSON.stringify(b.short).length < 9000, JSON.stringify(b.short).length); }
-srv.close(); finish();
+srv.close(); // ---- since Dec 31, 2026 the bench is closed: the list only gets shorter
+{ const X = await load("newStable, running, judge, benchOf, refill, standings, champOf, DAY"), from = Date.parse("2026-12-28T14:45:00Z"), st = { champs: [{ id: "edge3", from }], list: ["five3", "edge6", "fade3"].map((id) => ({ id, from, checks: [] })) }, now = from + 7 * X.DAY;
+  const none = () => ({ windows: 0 }), was = JSON.stringify(st.list); X.refill(st, now); ok("bench closed: an open place stays open", JSON.stringify(st.list) === was);
+  const list = Array.from({ length: 672 }, (_, i) => ({ close: from + (i + 1) * M15, up: i % 2 === 0, calm: i % 4 < 2, mine: [0.9, "up", 60, 1], champ: [0.5] })), end = st.list[0]; X.judge(st, now + 60e3, now, (e) => (e === end ? list : null));
+  ok("bench closed: a loser still leaves at its check, and nobody replaces it", end.to === now && X.running(st).length === 2 && st.list.length === 3, JSON.stringify(st.list)); ok("bench closed: the table shows an empty bench", X.standings(st, now, () => []).bench.length === 0);
+  ok("a new board still starts with its first list", X.newStable(now).list.length > 0); }
+finish();

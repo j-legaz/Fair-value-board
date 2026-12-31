@@ -2,6 +2,17 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2026-12-31: real order books for the oil, gas and metals test, an honest count of missed windows, and a closed bench
+
+From John's outside review of Dec 31. No bet, saved window, start, pick or judge rule changed.
+
+- **Order books at the moment of the bet.** One to two seconds after the end of minute 8 the board saves the books of WTI, Brent, natural gas, gold, silver, copper, platinum and palladium, 10 prices deep on each side, in a table of its own (`deep`). `/metals` fills each $100 paper order only with what was for sale: at the asking price, up to half a cent more, up to a cent more, with the typical size on offer. `/metals.csv` has every saved book. 8 requests a window to Kalshi, and one per bet afterwards for the result. It runs beside the logger and can't hold it up.
+- **Missed windows.** Kalshi closes on Thursdays from 3 to 5 AM New York time and lists no windows then. All 16 windows ever counted as missed are of that kind. The saved count stays as it is; `/stats`, `/log` and the page now show the two apart (`missedEver`, `kalshiClosed`). If a window was logged in those hours, that Thursday counts as open.
+- **The page's price history.** When Coinbase's list ends 2 or more minutes ago, the page gets the missing minutes from the ones the board notes itself. The logger's own forecast is untouched, because its fresh-price test is still running.
+- **Every saved record can be downloaded from the page**: windows, minute prices, order books, metals books. `/rows.csv`, `/minutes.csv` and `/book.csv` were there already, but nothing on the page said so.
+- **The bench is closed** (`BENCH_SHUT`). After 826 windows the forecast is no better than Kalshi's price, and nearly everything on the bench was another version of it. Whoever leaves the tournament is no longer replaced.
+- `research/forward-e/score.py` also counts only the contracts that really changed hands in the 30 seconds after the mark.
+
 ## 2026-12-31: "With the rush" leaves the tournament, and a test in oil, gas and metals starts
 
 John's yes to both, Dec 31, 2 PM ET.

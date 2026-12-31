@@ -18,7 +18,7 @@ ts = lambda s: int(dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp
 edge = lambda d: int(dt.datetime(d.year, d.month, d.day, tzinfo=NY).timestamp())      # midnight in New York
 fee = lambda p: 7 * p / 100 * (1 - p / 100)
 fee1 = lambda p: math.ceil(fee(p) - 1e-9)
-HEAD = "day,windows,bets,lost,cents,luck,cents_whole_fee,bought30,over100," + ",".join(MARKETS)
+HEAD = "day,windows,bets,lost,cents,luck,cents_whole_fee,bought30,over100,got,got_cents,got_luck," + ",".join(MARKETS)
 
 def need(d):
     if d.get("_error"): sys.exit("Kalshi did not answer: " + str(d)[:200])
@@ -74,7 +74,7 @@ def bought(x, up, p, cut):      # contracts others bought on that side, at that 
     return n
 
 def days(first, last):
-    cut = ts(need(get("/historical/cutoff"))["market_settled_ts"]); D = [first + dt.timedelta(i) for i in range((last - first).days + 1)]; L = {d: dict(windows=0, bets=0, lost=0, cents=0., luck=0., whole=0., b30=0, o100=0, m={}) for d in D}; open_ = []
+    cut = ts(need(get("/historical/cutoff"))["market_settled_ts"]); D = [first + dt.timedelta(i) for i in range((last - first).days + 1)]; L = {d: dict(windows=0, bets=0, lost=0, cents=0., luck=0., whole=0., b30=0, o100=0, got=0, gc=0., gl=0., m={}) for d in D}; open_ = []
     for name, series in MARKETS.items():
         w = windows(series, edge(first), edge(last + dt.timedelta(1)), cut); q = quotes(w, cut); B = []
         for x in w:
@@ -83,16 +83,16 @@ def days(first, last):
             if x[0] in q and (b := bet(q[x[0]])): B.append((d, x, *b))
         with cf.ThreadPoolExecutor(6) as ex: N = list(ex.map(lambda y: bought(y[1], y[2], y[3], cut), B))
         for (d, x, up, p), n in zip(B, N):
-            r, win = L[d], up == (x[3] == "yes"); c = (100 if win else 0) - p - fee(p); r["bets"] += 1; r["lost"] += not win; r["cents"] += c; r["luck"] += p * (100 - p); r["whole"] += (100 if win else 0) - p - fee1(p); r["b30"] += n > 0; r["o100"] += n >= 100
+            r, win = L[d], up == (x[3] == "yes"); c = (100 if win else 0) - p - fee(p); r["bets"] += 1; r["lost"] += not win; r["cents"] += c; r["luck"] += p * (100 - p); r["whole"] += (100 if win else 0) - p - fee1(p); r["b30"] += n > 0; r["o100"] += n >= 100; k = min(math.floor(n), math.floor(10000 / (p + fee(p)))); r["got"] += k; r["gc"] += k * c; r["gl"] += k * k * p * (100 - p)      # k: what a $100 order could have had of the contracts others bought
             v = r["m"].setdefault(name, [0, 0, 0.]); v[0] += 1; v[1] += not win; v[2] += c
     if open_: print("NOT SETTLED YET, run these days again later:", len(open_), open_[:4], file=sys.stderr)
-    return [",".join(map(str, [d, r["windows"], r["bets"], r["lost"], round(r["cents"], 2), round(r["luck"], 1), r["whole"].__round__(1), r["b30"], r["o100"]] + [":".join(map(str, (v[0], v[1], round(v[2], 2)))) if (v := r["m"].get(n)) else "0:0:0" for n in MARKETS])) for d, r in L.items()]
+    return [",".join(map(str, [d, r["windows"], r["bets"], r["lost"], round(r["cents"], 2), round(r["luck"], 1), r["whole"].__round__(1), r["b30"], r["o100"], r["got"], round(r["gc"], 1), round(r["gl"])] + [":".join(map(str, (v[0], v[1], round(v[2], 2)))) if (v := r["m"].get(n)) else "0:0:0" for n in MARKETS])) for d, r in L.items()]
 
 def total(lines):
     R = {}
     for l in lines:
         f = l.strip().strip("`").split(",")
-        if len(f) == 9 + len(MARKETS) and f[0][:2] == "20": R[f[0]] = f      # a day written twice counts once, the later line
+        if len(f) == 12 + len(MARKETS) and f[0][:2] == "20": R[f[0]] = f      # a day written twice counts once, the later line
     R = [R[d] for d in sorted(R)]; n = sum(int(f[2]) for f in R)
     if not n: return print("No bets yet.", len(R), "days scored.")
     lost, cents, luck, whole = sum(int(f[3]) for f in R), *(sum(float(f[i]) for f in R) for i in (4, 5, 6)); mean = cents / n
@@ -100,10 +100,12 @@ def total(lines):
     print(f"{R[0][0]} to {R[-1][0]}: {len(R)} days, {n} of {GOAL} bets, {n - lost} won, {lost} lost")
     print(f"average {mean:+.2f} cents a contract, range +/- {give:.2f}; whole-cent fee {whole / n:+.2f}; half a cent dearer {mean - .5:+.2f}; $100 a bet about ${mean:+.2f} each")
     print(f"others bought at that price or lower within 30 seconds after {100 * sum(int(f[7]) for f in R) / n:.0f}% of bets, 100 contracts or more after {100 * sum(int(f[8]) for f in R) / n:.0f}%")
+    got, gc, gl = (sum(float(f[i]) for f in R) for i in (9, 10, 11))
+    if got: m30 = gc / got; day30 = math.sqrt(sum((float(f[10]) - m30 * float(f[9])) ** 2 for f in R) * (len(R) / (len(R) - 1) if len(R) > 1 else 1)) / got; print(f"counting only contracts that really changed hands in those 30 seconds, up to $100 a bet: {got:.0f} contracts, {m30:+.2f} cents each, range +/- {1.96 * max(day30, math.sqrt(gl) / got):.2f}, ${gc / 100:+.0f} in all")
     for i, m in enumerate(MARKETS):
-        v = [list(map(float, f[9 + i].split(":"))) for f in R]; k = sum(x[0] for x in v); print(f"  {m:10s} {k:5.0f} bets, {sum(x[1] for x in v):3.0f} lost, {sum(x[2] for x in v) / k if k else 0:+.2f}")
+        v = [list(map(float, f[12 + i].split(":"))) for f in R]; k = sum(x[0] for x in v); print(f"  {m:10s} {k:5.0f} bets, {sum(x[1] for x in v):3.0f} lost, {sum(x[2] for x in v) / k if k else 0:+.2f}")
     done = n >= GOAL or R[-1][0] >= str(END)
-    print("VERDICT DUE: " + ("not proven, fewer than " + str(GOAL) + " bets" if n < GOAL else "passes" if mean > give else "does not pass") + " (recount with 'all' first)" if done else "No verdict before " + str(GOAL) + " bets or " + str(END) + ". This is a progress report.")
+    print("VERDICT DUE on this half of the rule: " + ("not proven, fewer than " + str(GOAL) + " bets" if n < GOAL else "passes" if mean > give else "does not pass") + " (recount with 'all' first). A pass also needs the order-book half: /metals on the board, and the pass mark in forward-records.md" if done else "No verdict before " + str(GOAL) + " bets or " + str(END) + ". This is a progress report.")
 
 if __name__ == "__main__":
     a = sys.argv[1:]; day = dt.date.fromisoformat
