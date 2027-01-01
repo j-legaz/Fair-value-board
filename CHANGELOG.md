@@ -2,6 +2,9 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2027-01-01: the two rules side by side now split the bet
+John asked for $10 on each at $20 a bet. "55¢ + against 3" on the $1,000 graph now puts half the bet size on each of its two rules, for dollars and for shares of the balance. A rule that bets alone still bets half. So the line never has more at stake than the others, and it comes out at about the average of the two instead of their sum. This replaces the full bet each in the entry below. Page only; every other strategy's numbers are as before. Checks: `test/both.test.mjs` (13).
+
 ## 2027-01-01: two rules side by side on the $1,000 graph
 John asked for "Favorite up to 55¢" and "Against 3 in a row" together as a line. For looking only.
 
