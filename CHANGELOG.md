@@ -2,6 +2,15 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2027-01-01: "Bitcoin over time" card
+John asked for a separate Bitcoin graph. It sits above the $1,000 graph, with the same time frames but buttons of its own.
+
+- The price, its change since the start of the time frame, and the high and low with when they happened. Tap, drag or use the arrow keys to look back.
+- Drawn from what each window already saved: Kalshi's index price as it opens, and the exchanges' middle price 2, 5, 7 and 10 minutes in. The last point is the live price, moved every 5 seconds. No new request, nothing new stored.
+- Both graphs now share one piece of code for their axes. On the real windows the $1,000 graph is drawn exactly as before.
+
+Page only. Checks: `test/btc.test.mjs` (26).
+
 ## 2027-01-01: "55¢ + against 3" on the scorecard
 John asked for the combo on the scorecard. It is a choice in the scorecard's menu and, as they share one list, a row of the thresholds card, before "Near-certain favorite".
 
