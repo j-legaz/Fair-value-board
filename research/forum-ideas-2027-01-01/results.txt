@@ -1,0 +1,80 @@
+windows 35701 2025-12-15 20:15:00 2026-12-30 19:00:00 with a price at minute 2: 35583
+
+== N1 late favorite
+N1 95-99c with 2 min left: 9,081 bets, won 97.5% at 97.7c | $100 fee -0.33 +/- 0.31 (z -2.1; halves -0.17, -0.51) | one contract -1.17 +/- 0.31 
+N1 90-99c with 2 min left: 12,615 bets, won 95.8% at 96.2c | $100 fee -0.69 +/- 0.33 (z -4.1; halves -0.49, -0.91) | one contract -1.44 +/- 0.33 
+N1 95-99c with 1 min left: 5,468 bets, won 97.2% at 97.8c | $100 fee -0.79 +/- 0.46 (z -3.4; halves -1.02, -0.52) | one contract -1.65 +/- 0.46 
+N1 90-99c with 1 min left: 7,275 bets, won 95.9% at 96.5c | $100 fee -0.81 +/- 0.48 (z -3.3; halves -1.15, -0.41) | one contract -1.57 +/- 0.48 
+N1 first time at 95-99c, minutes 12-14: 19,001 bets, won 97.4% at 97.5c | $100 fee -0.28 +/- 0.22 (z -2.5; halves -0.12, -0.45) | one contract -1.12 +/- 0.22 
+
+== N2 both sides under $1
+minute-ends with both prices: 474186 | sum under 100c: 0 | under 99: 0 | under 97: 0 | typical sum: 101.0 | share at 101 or more: 78.2%
+
+== N3 two-leg dump hedge, N4 panic fade
+N4a buy after a 10c one-minute drop, hold: 33,297 bets, won 34.4% at 35.6c | $100 fee -2.64 +/- 0.50 (z -10.3; halves -2.66, -2.62) | one contract -3.08 +/- 0.50 
+N3 10c drop, second leg at the ask (target 95c): 33,297 bets | -4.04 +/- 0.28 (z -28.6; halves -4.29, -3.78) | hedged 21568 of 33297 (65%)
+N3 10c drop, second leg waiting order (target 95c): 33,297 bets | -4.40 +/- 0.24 (z -35.7; halves -5.16, -3.62) | hedged 25842 of 33297 (78%)
+N4a buy after a 15c one-minute drop, hold: 25,470 bets, won 32.7% at 33.3c | $100 fee -2.09 +/- 0.57 (z -7.1; halves -1.86, -2.35) | one contract -2.54 +/- 0.57 
+N3 15c drop, second leg at the ask (target 95c): 25,470 bets | -3.86 +/- 0.34 (z -22.6; halves -4.23, -3.45) | hedged 15896 of 25470 (62%)
+N3 15c drop, second leg waiting order (target 95c): 25,470 bets | -4.15 +/- 0.27 (z -30.4; halves -4.97, -3.24) | hedged 19514 of 25470 (77%)
+N4a buy after a 20c one-minute drop, hold: 15,436 bets, won 31.1% at 31.7c | $100 fee -1.94 +/- 0.71 (z -5.3; halves -1.72, -2.21) | one contract -2.40 +/- 0.71 
+N3 20c drop, second leg at the ask (target 95c): 15,436 bets | -3.69 +/- 0.41 (z -17.6; halves -4.03, -3.28) | hedged 9382 of 15436 (61%)
+N3 20c drop, second leg waiting order (target 95c): 15,436 bets | -4.12 +/- 0.30 (z -27.2; halves -4.85, -3.25) | hedged 11691 of 15436 (76%)
+N4b 15c drop, sold after a 10c recovery: 25,470 bets | -3.84 +/- 0.37 (z -20.4; halves -4.17, -3.48) | sold early 14632 of 25470
+
+== N5 1c lottery bids (no fee)
+N5 waiting buy at 1c, filled when ask reached it: 24,746 bets, won 0.9% at 1.0c | $100 fee -0.15 +/- 0.12 (z -2.3; halves -0.10, -0.19) | one contract -0.15 +/- 0.12 | needs 1% wins
+N5 waiting buy at 1c, filled when a trade printed there: 26,836 bets, won 1.6% at 1.0c | $100 fee +0.59 +/- 0.19 (z +6.1; halves +0.98, +0.20) | one contract +0.59 +/- 0.19 | needs 1% wins
+N5 waiting buy at 2c, filled when ask reached it: 27,878 bets, won 1.8% at 2.0c | $100 fee -0.19 +/- 0.16 (z -2.4; halves -0.32, -0.06) | one contract -0.19 +/- 0.16 | needs 2% wins
+N5 waiting buy at 2c, filled when a trade printed there: 29,410 bets, won 2.7% at 2.0c | $100 fee +0.68 +/- 0.22 (z +6.1; halves +1.08, +0.27) | one contract +0.68 +/- 0.22 | needs 2% wins
+N5 waiting buy at 3c, filled when ask reached it: 29,519 bets, won 2.6% at 3.0c | $100 fee -0.41 +/- 0.17 (z -4.6; halves -0.55, -0.26) | one contract -0.41 +/- 0.17 | needs 3% wins
+N5 waiting buy at 3c, filled when a trade printed there: 30,890 bets, won 3.8% at 3.0c | $100 fee +0.83 +/- 0.25 (z +6.6; halves +1.37, +0.29) | one contract +0.83 +/- 0.25 | needs 3% wins
+
+== N6 round numbers
+N6 target within $100 below a round $1,000: Down: 3,737 bets, won 50.0% at 51.0c | $100 fee -2.67 +/- 1.49 (z -3.5; halves -4.33, -1.23) | one contract -3.01 +/- 1.49 
+N6 target within $100 above: Up: 3,285 bets, won 48.8% at 51.0c | $100 fee -3.85 +/- 1.68 (z -4.5; halves -4.12, -3.58) | one contract -4.20 +/- 1.68 
+N6 both together: 7,022 bets, won 49.4% at 51.0c | $100 fee -3.22 +/- 1.10 (z -5.8; halves -4.23, -2.29) | one contract -3.57 +/- 1.10 
+   share of windows that went up: below 50.0%, above 48.7%, all 49.6%
+
+== N7 Up against Down at minute 2
+  0-100c: Up -2.53 +/- 0.45 (35,583) | Down -2.11 +/- 0.46 (35,582) | Down minus Up +0.42 +/- 0.64
+  0-20c: Up -2.20 +/- 2.18 (1,051) | Down -3.07 +/- 2.06 (1,053) | Down minus Up -0.87 +/- 3.00
+  20-40c: Up -3.55 +/- 0.93 (8,939) | Down -2.30 +/- 0.94 (8,582) | Down minus Up +1.25 +/- 1.32
+  40-60c: Up -2.35 +/- 0.77 (15,584) | Down -2.67 +/- 0.79 (15,612) | Down minus Up -0.32 +/- 1.10
+  60-80c: Up -2.13 +/- 0.92 (8,868) | Down -0.99 +/- 0.94 (9,191) | Down minus Up +1.14 +/- 1.31
+  80-100c: Up -0.49 +/- 2.04 (1,141) | Down -1.15 +/- 2.06 (1,144) | Down minus Up -0.66 +/- 2.90
+
+== N8 follow the last window
+N8 the side that won the last window, minute 1: 35,461 bets, won 48.4% at 50.2c | $100 fee -3.43 +/- 0.51 (z -13.3; halves -4.53, -2.34) | one contract -3.78 +/- 0.51 
+
+== N9, N10: Bitcoin by the minute
+windows with Bitcoin minutes: 35071 | both changes agree: 22271
+N9 momentum side at 45-55c, minute 2: 3,419 bets, won 51.2% at 50.9c | $100 fee -1.40 +/- 1.70 (z -1.6; halves +1.41, -4.07) | one contract -1.66 +/- 1.70 
+N9 momentum side at 35-65c, minute 2: 11,438 bets, won 56.4% at 56.0c | $100 fee -1.30 +/- 0.88 (z -2.9; halves -0.39, -2.22) | one contract -1.61 +/- 0.88 
+N9 momentum side at 0-65c, minute 2: 11,549 bets, won 56.2% at 55.8c | $100 fee -1.29 +/- 0.87 (z -2.9; halves -0.43, -2.15) | one contract -1.60 +/- 0.87 
+N10 5, 15 and 60 minutes agree: that side, minute 1: 15,622 bets, won 54.7% at 56.6c | $100 fee -3.51 +/- 0.73 (z -9.4; halves -4.86, -2.13) | one contract -3.87 +/- 0.73 
+N10 not agreed: the 5-minute side, minute 1: 19,038 bets, won 56.6% at 55.9c | $100 fee -0.95 +/- 0.70 (z -2.7; halves -0.09, -1.84) | one contract -1.30 +/- 0.70 
+
+== N11 cheap side late
+N11 any side at 5c or less with 2 min left: 21,952 bets, won 1.1% at 1.4c | $100 fee -0.41 +/- 0.14 (z -6.0; halves -0.79, -0.04) | one contract -1.32 +/- 0.13 
+N11 any side at 5c or less with 1 min left: 28,119 bets, won 0.5% at 0.8c | $100 fee -0.42 +/- 0.09 (z -9.1; halves -0.72, -0.13) | one contract -1.36 +/- 0.09 
+all prints at 1c or less, by month: fills, wins, cents a fill
+mon   2025-12  2026-01  2026-02  2026-03  2026-04  2026-05  2026-06  2026-07  2026-08  2026-09  2026-10  2026-11  2026-12
+size   540.00  2352.00   2090.0  2266.00  2209.00  2325.00  2245.00  2417.00  2202.00   1939.0  2109.00  2097.00  2045.00
+sum     22.00   102.00     48.0    28.00    27.00    24.00    20.00    25.00    37.00     29.0    20.00    22.00    24.00
+c        3.07     3.34      1.3     0.24     0.22     0.03    -0.11     0.03     0.68      0.5    -0.05     0.05     0.17
+
+first two minutes only (freak prints at the open), by month:
+mon   2025-12  2026-01  2026-02  2026-03  2026-04  2026-06
+size       10       77       20        1        1        1
+sum         4       34       11        1        1        1
+
+without the first two minutes: fills 26726, won 1.41%, cents a fill +0.41
+   ask also at 1c 18232 won 0.81%
+   ask above 1c 8494 won 2.70%
+
+Oct-Dec 2026: fills 6251, won 1.06% ; without first two minutes 6251, won 1.06% ; ask above 1c only 856 won 2.34%
+N1 95-99c with 2 min left: 9,112 bets, won 97.5% at 97.7c, -0.32
+N11 5c or less with 1 min left: 28,193 bets, won 0.5% at 0.8c, -0.42
+N8 last window side, minute 1: 35,604 bets, won 48.4% at 50.2c, -3.44
+N6 both together: 7,022 bets, won 49.4% at 51.0c, -3.22
