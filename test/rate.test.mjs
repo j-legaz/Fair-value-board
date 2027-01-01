@@ -41,7 +41,8 @@ same("the favorite, 2 vs. 7 minutes", (await x.read("#lateRows tr")).slice(0, 2)
 same("up to 55¢, 2 vs. 7 minutes", (await x.read("#nearRows tr")).filter((r) => r.length === 3 && /^At/.test(r[0][0])).map((r) => r[1]), [near, near7, near, near7].map((f) => cell(won(rows, f))));
 const offers = (await x.read("#offerRows tr")).map((r) => r[0][1]), said = (h) => say(h).now + " won, " + say(h).trend;
 same("lower offers: sure fills only", offers, [120, 300].flatMap(() => [rows, rows.filter((_, i) => i % 4 > 0), rows.filter((_, i) => i % 3 > 1)].map((set) => said(won(set, (r) => r.my.side)))));
-const legend = () => x.p.$$eval("#growLegend div", (d) => Object.fromEntries(d.map((y) => [y.children[1].firstChild.textContent, y.children[1].querySelector("small").textContent.trim()]))), SIX = { "Edge 3¢+ (now)": at(3), "Any edge": at(0), "Edge 5¢+": at(5), "Always the favorite": always, "Against 3 in a row": three, "Favorite up to 55¢": near };
+// "55¢ + against 3" is checked apart, in both.test.mjs: it can make two bets in a window.
+const legend = () => x.p.$$eval("#growLegend div:not(:last-child)", (d) => Object.fromEntries(d.map((y) => [y.children[1].firstChild.textContent, y.children[1].querySelector("small").textContent.trim()]))), SIX = { "Edge 3¢+ (now)": at(3), "Any edge": at(0), "Edge 5¢+": at(5), "Always the favorite": always, "Against 3 in a row": three, "Favorite up to 55¢": near };
 await x.p.selectOption("#sizePick", "f10");      // small enough that no strategy runs out of money
 same("the $1,000 graph's list", await legend(), Object.fromEntries(Object.entries(SIX).map(([k, f]) => [k, said(won(rows, f))])));
 const table = Object.fromEntries((await x.p.$$eval("#growRows tr", (e) => e.map((y) => [y.children[0].firstChild.textContent, [...y.children[0].querySelectorAll("small")].map((s) => s.textContent.trim()).join(" / ")]))));

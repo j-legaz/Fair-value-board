@@ -2,6 +2,17 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2027-01-01: two rules side by side on the $1,000 graph
+John asked for "Favorite up to 55¢" and "Against 3 in a row" together as a line. For looking only.
+
+- **"55¢ + against 3"** is the seventh line on the $1,000 graph and the last row of its table. It places both rules' bets, a full bet each, out of one $1,000. In a window where both bet, each stake is worked out from the balance before the window, and two bets on the same side share the contracts on offer. When they pick opposite sides it pays for both.
+- A note under the graph says that up to twice as much is at stake, that opposite sides lose about 5 cents a pair, and that it is not a strategy of its own.
+- Over the year before the board the two together lost 1.7 cents a bet (range 0.7 either way, 15,516 bets).
+
+Page only. No bet, saved window, tournament pick or running test changed, and it is not on the scorecard or the thresholds card. On 912 real windows every other strategy's numbers are the same as before.
+
+Checks: `test/both.test.mjs` (12), with its own replay of 400 made-up windows in every bet size and market.
+
 ## 2027-01-01: windows that were read late
 John asked how to fix the late logging, and said yes to these three changes. Paper only.
 
