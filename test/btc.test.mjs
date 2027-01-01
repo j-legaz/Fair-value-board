@@ -26,6 +26,7 @@ ok("described for screen readers", /^Line graph of Bitcoin’s price since Mon 9
 ok("every saved price is used", (await x.p.evaluate(() => bitcoinPoints(fvb.S.rows).length)) === 160 * 5 + 1, await x.p.evaluate(() => bitcoinPoints(fvb.S.rows).length)); ok("the line stays light, and keeps the high and the low", (await x.points()) <= 304 && (await x.points()) > 250, await x.points());
 ok("it asks for nothing new", [...x.asked].every((u) => /^b\.test\/($|feed\/|log|tournament|feeds)/.test(u)), [...x.asked].join());
 // Time frames: the same buttons as the $1,000 graph, each on its own
+ok("the old Price against target card is gone", !(await x.p.$("#chartCard, #chart")) && !(await x.p.textContent("main")).includes("Price against target"));
 ok("no target, no dashed line", s.goal === "No target right now" && (await x.dash()) === null, s.goal + await x.dash());
 ok("the time frames of the $1,000 graph, and two short ones", (await x.p.$$eval("#btcFrames button", (e) => e.map((y) => y.textContent + (y.disabled ? " off" : "")).join())) === "15M,1H,6H,12H,1D,3D off,5D off,1W off,1M off,All", await x.p.$$eval("#btcFrames button", (e) => e.map((y) => y.textContent + (y.disabled ? " off" : "")).join()));
 const before = await x.p.textContent("#growLegend"); await x.press("Last 6 hours"); s = await x.see(); // the frame starts at 7:00 AM, where a window opened at 48,200
