@@ -1,0 +1,57 @@
+// Windows whose prices were read late: they never count at the late price, nothing saved changes, the running tests don't move, and a failed reading is tried again in 2 seconds.
+import { load, ok, finish, storage, browser } from "./lib.mjs";
+const J = JSON.stringify, same = (a, b) => J(a) === J(b), M = 9e5, fee = (p) => Math.ceil(7 * p / 100 * (1 - p / 100) - 1e-9), FROM = Date.UTC(2026, 11, 24, 14), N = 60, T = FROM + N * M + 3e5;
+const W = await load("PAGE, lateReport, reportOn, TARDY, lateBy, sumUp");
+// 60 windows from before the running tests' 7-minute price and after it alike. Every 6th is late; one late window has no price from the mark; one on-time window has a late look.
+const rows = [...Array(N)].map((_, i) => {
+  const late = i % 6 === 2, up = late ? 54 : 46 + (i % 4), down = 101 - up, pUp = (i % 3 ? up + 12 : up) / 100, result = i % 5 < 3 ? "up" : "down", eu = 100 * pUp - up - fee(up), ed = 100 - 100 * pUp - down - fee(down), side = eu >= ed ? "up" : "down", edge = Math.max(eu, ed), ask = side === "up" ? up : down, take = edge >= 3, close = FROM + (i + 1) * M;
+  return { id: "T" + i, ticker: "T" + i, close, loggedAt: close - M + 12e4 + (late ? 60e3 : i === 7 ? 9000 : 100), pUp, upAsk: up, downAsk: down, upSize: 1e6, downSize: 1e6, pick: take ? side : null, cost: take ? ask + fee(ask) : null, edge: take ? edge : null, result, pnl: take ? (side === result ? 100 : 0) - ask - fee(ask) : null, source: "cloud", ver: 2, spot: 9e4, target: 9e4, basis: 0, basisN: 0, move: i % 2 ? 90 : 20, looks: [{ s: 300, t: close - M + 3e5 + (i === 9 ? 30e3 : 50), spot: 9e4, move: 20, pUp: .5, upAsk: 52, downAsk: 49 }, { s: 420, t: close - M + 42e4, spot: 9e4, move: 20, pUp: .5, upAsk: 51, downAsk: 50 }] };
+});
+const tardy = rows.filter((r) => r.loggedAt - r.close + M - 12e4 > 1e4), bare = tardy[3], marks = [...tardy.map((r, i) => [r.close, 120, r === bare ? null : i % 2 ? 48 : 60, r === bare ? null : i % 2 ? 53 : 41]), [rows[9].close, 300, 70, 31]], at = new Map(marks.filter((m) => m[1] === 120).map((m) => [m[0], m]));
+// ---- a second count, written from the rule
+const sum = (list) => { const n = list.length, won = list.filter((v) => v > 0).length, total = list.reduce((a, v) => a + v, 0); return [n, won, Math.round(total * 10) / 10]; };
+const pay = (r, u, d, side) => { const a = side === "up" ? u : d; return (side === r.result ? 100 : 0) - a - fee(a); };
+const fair = (r) => !at.has(r.close) ? [r.upAsk, r.downAsk] : at.get(r.close)[2] == null ? null : at.get(r.close).slice(2), fav = (cap) => rows.flatMap((r) => { const q = fair(r); return !q || q[0] === q[1] || Math.max(...q) > cap ? [] : [pay(r, q[0], q[1], q[0] > q[1] ? "up" : "down")]; });
+const want = { 3: sum(rows.filter((r) => !at.has(r.close) && r.pick).map((r) => r.pnl)), fav: sum(fav(100)), near: sum(fav(55)) };
+
+// ---- the page
+const b = await browser();
+async function open(width, list = rows, m = marks) {
+  const p = await b.newPage({ viewport: { width, height: 900 }, timezoneId: "America/New_York", locale: "en-US" }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: T });
+  await p.route("**/*", (r) => { const u = new URL(r.request().url()); if (u.pathname === "/") return r.fulfill({ contentType: "text/html", body: W.PAGE }); if (u.pathname === "/feed/ping") return r.fulfill({ json: { ok: true, bundle: true, log: true } });
+    if (u.pathname === "/log") return r.fulfill({ json: { v: 5, since: FROM, missed: 0, basis: { v: 0, n: 0 }, next: T + M, rows: [...list].reverse(), ...(m ? { marks: m } : {}) } }); return r.fulfill({ json: { t: 0, feeds: {} } }); });
+  await p.goto("http://b.test/"); await p.clock.runFor(4000); await p.waitForTimeout(150); return { p, errs };
+}
+const num = (s) => +s.replace("−", "-").replace(/[+¢,]/g, ""), card = (p) => p.evaluate(() => ["sN", "sBets", "sWin", "sTotal", "sBrier"].map((i) => document.getElementById(i).textContent)), got = async (p) => { const [n, bets, won, total] = await card(p); return [+bets, +won.split(" ")[0], num(total)]; };
+const x = await open(390);
+for (const rule of ["3", "fav", "near"]) { await x.p.selectOption("#barPick", rule); const g = await got(x.p); ok("the scorecard never counts a late price: " + rule, same(g, want[rule]), J(g) + " want " + J(want[rule])); }
+ok("price rules count every window that has a fair price", (await card(x.p))[0] === String(N - 1), (await card(x.p))[0]); await x.p.selectOption("#barPick", "3"); ok("edge rules leave the late ones out", (await card(x.p))[0] === String(N - tardy.length), (await card(x.p))[0]);
+const err = rows.filter((r) => !at.has(r.close)), e3 = (err.reduce((a, r) => a + (r.pUp - (r.result === "up" ? 1 : 0)) ** 2, 0) / err.length).toFixed(3); ok("forecast error leaves them out", (await card(x.p))[4] === e3, (await card(x.p))[4] + " want " + e3);
+ok("the card says so", await x.p.textContent("#tardyNote") === "10 windows were read more than 10 seconds late. Edge rules leave them out. The other rules use Kalshi’s own price from the 2-minute mark. For 1 window that price isn’t here, so no rule counts it. Forecast error leaves late windows out.", await x.p.textContent("#tardyNote"));
+const tr = await x.p.$$eval("#logRows tr:not(:has(.day))", (l) => l.map((e) => [...e.children].map((c) => c.textContent))), labelled = tr.filter((r) => /late$/.test(r[0])); ok("late windows are labeled in the list", labelled.length === tardy.length && labelled.every((r) => r[2] === "–" && r[4] === "left out"), J(labelled[0]));
+await x.p.selectOption("#barPick", "fav"); const btn = x.p.locator("#logRows tr:has(small:text-is('late')) button.more"); await btn.first().click(); const words = await x.p.textContent("#logRows .detail"); ok("a tap shows the saved price and the fair one", /Up cost 54\.0¢.*These prices were read 60 seconds late\. At the 2-minute mark Kalshi’s own record had Up at (48|60)\.0¢/.test(words), words);
+const g = await x.p.evaluate(() => [...document.querySelectorAll("#gridRows tr")].slice(-1)[0].innerText.replace(/\s+/g, " ")), gn = await x.p.textContent("#gridNote"); ok("the grid uses fair prices at every minute", gn.startsWith("Settled windows so far: 59 at 2, 60 at 5,") && gn.includes("11 windows were read more than 10 seconds late. Late prices are swapped"), gn + g);
+const five = rows.map((r) => r === rows[9] ? pay(r, 70, 31, "up") : pay(r, 52, 49, "up")), cap52 = await x.p.evaluate(() => document.querySelectorAll("#gridRows tr")[0].children[2].innerText.replace(/\s+/g, " ")), last5 = await x.p.evaluate(() => [...document.querySelectorAll("#gridRows tr")].slice(-1)[0].children[2].innerText.replace(/\s+/g, " ")); ok("a late 5-minute look too", / 59 bets/.test(cap52) && num(last5.split("¢")[0]) === Math.round(sum(five)[2] / 60 * 10) / 10, cap52 + " / " + last5);
+// the running tests: the same with marks, without marks, and the same as their own rule on the saved rows
+const cards = (p) => p.evaluate(() => ["moodRows", "coinWon", "coinTotal", "lateRows", "nearRows"].map((i) => document.getElementById(i).textContent)), plain = await open(390, rows, null);
+ok("the running tests don't move", same(await cards(x.p), await cards(plain.p))); await plain.p.selectOption("#barPick", "near"); const without = await got(plain.p), skip = sum(rows.filter((r) => !at.has(r.close) && Math.max(r.upAsk, r.downAsk) <= 55).map((r) => pay(r, r.upAsk, r.downAsk, r.upAsk > r.downAsk ? "up" : "down"))); ok("without Kalshi's prices, late windows are left out, never counted late", same(without, skip), J(without) + J(skip));
+ok("the saved rows are untouched", same(await x.p.evaluate(() => [...fvb.S.rows].sort((a, c) => a.close - c.close)), rows));
+const good = await open(390, rows.filter((r) => !at.has(r.close) && r !== rows[9]), []); ok("no late windows, no note", !(await good.p.isVisible("#tardyNote")) && !/late/.test(await good.p.textContent("#growNote") + await good.p.textContent("#barNote") + await good.p.textContent("#gridNote")));
+const thin = await open(320); ok("fits a 320 pixel phone", await thin.p.evaluate(() => document.documentElement.scrollWidth) <= 320); ok("no page errors", ![x, plain, good, thin].some((y) => y.errs.length), J(x.errs)); await b.close();
+
+// ---- the host
+const rep = W.lateReport(rows, marks), three = (o) => [o.bets, o.won, o.cents]; ok("/stats counts them the same way", same(three(rep.asThePageCounts.edge3), want[3]) && same(three(rep.asThePageCounts.favorite), want.fav) && same(three(rep.asThePageCounts.favoriteAt55orLess), want.near) && rep.windows === 10 && rep.withKalshisPrice === 9 && rep.lateLooks === 1, J(rep));
+const s = storage(), log = new W.BoardLog(s.ctx, {}); log.now = () => T; await log.wake(); for (const r of rows) s.db.prepare("INSERT INTO rows (id, close, open, tries, retry, data) VALUES (?, ?, 0, 0, 0, ?)").run(r.id, r.close, J(r)); log.changed(); log.kept = null;
+ok("before the minute prices are saved: asked for, and empty", (await log.read(-1)).marks.length === 11 && (await log.read(-1)).marks.every((m) => m[2] === null));
+s.db.exec("CREATE TABLE IF NOT EXISTS minutes (close INTEGER PRIMARY KEY, tries INTEGER NOT NULL, data TEXT)"); const mins = (k, v) => J(Array.from({ length: 15 }, (_, i) => i === k ? [v[0] - 2, v[0] + 2, v[0], 98 - v[1], 102 - v[1], 100 - v[1]] : [1, 1, 1, 1, 1, 1]));
+for (const [c, sec, u, d] of marks) if (u != null) s.db.prepare("INSERT INTO minutes VALUES (?, 1, ?)").run(c, mins(sec / 60 - 1, [u, d]));
+ok("then Kalshi's price at the right minute, for late looks only", same((await log.read(-1)).marks.sort((a, c) => a[0] - c[0]), [...marks].sort((a, c) => a[0] - c[0])), J((await log.read(-1)).marks.slice(0, 3))); ok("nothing is sent when nothing changed", (await log.read(log.meta("v"))).marks === undefined);
+ok("/stats has the block, and its other figures still use the saved rows", same(three((await log.report()).late.asThePageCounts.favoriteAt55orLess), want.near) && (await log.report()).allTime.favorite.bets === N);
+
+// ---- trying again: a feed that fails at the 2-minute mark and comes back
+{ const RD = Date, o = RD.parse("2027-07-10T16:00:00Z"); let t = o + 12e4, down = 0; globalThis.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } };
+  const run = async (fails) => { const st = storage(), L = new W.BoardLog(st.ctx, {}); t = o + 1000; await L.wake(); t = o + 12e4 + 100; let n = 0; const tries = []; L.snapshot = async (close) => { tries.push((t - o) / 1000 - 120); if (n++ < fails) throw new Error("Kalshi book: HTTP 429"); return { id: "r" + close, close, loggedAt: t, ver: 2, looks: [] }; }; L.saveBook = () => {}; L.shade = async () => {};
+    for (let i = 0; i < 12; i++) { const next = await L.logDue(); if (next > o + M) break; t = next; } return tries.map((v) => Math.round(v)); };
+  const one = await run(1), many = await run(8); ok("one failure costs 2 seconds, not 15", same(one, [0, 2]), J(one)); ok("five quick tries, then every 15 seconds", same(many, [0, 2, 4, 6, 8, 10, 25, 40, 55]), J(many));
+  const st = storage(), L = new W.BoardLog(st.ctx, {}); t = o + 1000; await L.wake(); st.db.prepare("INSERT INTO rows (id, close, open, tries, retry, data) VALUES ('a', ?, 1, 0, 0, ?)").run(o + M, J({ id: "a", close: o + M, ver: 2, looks: [] })); t = o + 3e5; L.observe = async () => { throw new Error("down"); }; const n1 = await L.lookDue() - t; t += n1; const n2 = await L.lookDue() - t; ok("the later looks try again in 2 seconds too", n1 === 2000 && n2 === 2000, n1 + ", " + n2); globalThis.Date = RD; }
+finish();

@@ -2,6 +2,20 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## Jan 1, 2027: windows that were read late
+John asked how to fix the late logging, and said yes to these three changes. Paper only.
+
+The cause was fixed on Dec 24 (commit b31e178): 77 of the 132 windows before it were logged late, 5 of 780 since, none after Dec 28. What was left is that the old late windows still counted at the price the board saw when it got there. 19 of them were bets of the favorite at 55 cents or less, and won 14.
+
+- **Late prices no longer count.** A price read more than 10 seconds after its moment is late. On the scorecard, the thresholds, the $1,000 card and the price-and-minute grid, rules that go by the price alone now use Kalshi's own price from the right minute (from the saved minutes, sent as `marks` in `/log`). Rules that use the forecast leave the window out, and so does forecast error, because the forecast was late too. If Kalshi's price isn't saved yet, no rule counts the window. On the 912 windows to Jan 1, 12:30 PM ET, the favorite at 55 cents or less goes from 189 bets at +9.0 cents to 185 at +5.6, the same as a separate count from Kalshi's public record.
+- **Late windows are labeled** in the scorecard's list, with the saved price and Kalshi's price side by side when tapped. "Windows logged" is now "Windows counted".
+- **A failed reading is tried again in 2 seconds**, five times, then every 15 as before. It was 15 from the start. The looks at 5, 7 and 10 minutes do the same.
+- `/stats` has a new block, `late`, with the all-time figures as the page counts them. `allTime` still has every window at its saved price.
+
+Not changed: saved rows, every export, the tournament and every running test. Calm vs. jumpy and the two 2 vs. 7 minute tests have a few late windows and keep them, because their rules were fixed before they began. Near coin flips and forward record A have no late bet.
+
+Checks: `test/tardy.test.mjs` (25), with its own count written from the rule.
+
 ## 2026-12-31: real order books for the oil, gas and metals test, an honest count of missed windows, and a closed bench
 
 From John's outside review of Dec 31. No bet, saved window, start, pick or judge rule changed.
