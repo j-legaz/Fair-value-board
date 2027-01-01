@@ -2,7 +2,7 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
-## Jan 1, 2027: windows that were read late
+## 2027-01-01: windows that were read late
 John asked how to fix the late logging, and said yes to these three changes. Paper only.
 
 The cause was fixed on Dec 24 (commit b31e178): 77 of the 132 windows before it were logged late, 5 of 780 since, none after Dec 28. What was left is that the old late windows still counted at the price the board saw when it got there. 19 of them were bets of the favorite at 55 cents or less, and won 14.
