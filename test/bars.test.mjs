@@ -21,7 +21,7 @@ const rows = [
 ];
 let x = await open(rows), t = await x.table();
 const is = (i, ...want) => want.every((w, k) => t[i][k] === w);
-ok("sums match a hand count", t.length === 11 && is(0, "Any edge", "2 of 4", "−26.0¢") && is(1, "1¢", "2 of 4", "−26.0¢") && is(2, "2¢", "2 of 3", "+28.0¢") && is(4, "4¢", "1 of 2", "−4.0¢") && is(5, "5¢", "1 of 1", "+48.0¢") && is(6, "7¢", "1 of 1", "+48.0¢") && is(7, "10¢", "no bets", "–"), JSON.stringify(t));
+ok("sums match a hand count", t.length === 12 && is(0, "Any edge", "2 of 4", "−26.0¢") && is(1, "1¢", "2 of 4", "−26.0¢") && is(2, "2¢", "2 of 3", "+28.0¢") && is(4, "4¢", "1 of 2", "−4.0¢") && is(5, "5¢", "1 of 1", "+48.0¢") && is(6, "7¢", "1 of 1", "+48.0¢") && is(7, "10¢", "no bets", "–"), JSON.stringify(t));
 // The favorite costs 53, 54, 68, 53 and 53 with the fee: Down lost, Up lost, Down won, Down lost, Down won. -53 -54 +32 -53 +47 = -81.
 ok("the favorite matches a hand count", is(8, "Always the favorite", "2 of 5", "−81.0¢") && /^−16\.2¢/.test(t[8][3]), JSON.stringify(t[8]));
 ok("the threshold in use matches the scorecard", is(3, "3¢ (now)", "1 of 2", "−4.0¢") && (await x.p.textContent("#sTotal")) === "−4.0¢" && (await x.p.textContent("#sWin")) === "1 of 2", JSON.stringify(t[3]));
@@ -31,7 +31,7 @@ ok("no range for a few bets", t[0][3] === "−6.5¢too few", t[0][3]);
 const card = () => x.p.evaluate(() => [["sN", "sBets", "sWin", "sTotal", "sPnl", "sBrier"].map((i) => document.getElementById(i).textContent), [...document.querySelectorAll("#logRows tr")].map((y) => [2, 4].map((k) => y.children[k].textContent).join(" "))]);
 const kept = await x.p.evaluate(() => JSON.stringify(fvb.S.rows)), first = await card();
 ok("the menu starts at the threshold in use", (await x.p.inputValue("#barPick")) === "3" && !(await x.p.isVisible("#whatIf")) && first[0].join() === "6,2,1 of 2,−4.0¢,−2.0¢," + first[0][5]);
-ok("the menu and the table offer the same choices", (await x.p.$$eval("#barPick option", (o) => o.map((y) => y.textContent).join())) === t.map((y) => y[0]).join() && t[9][0] === "Favorite up to 55¢" && t[10].join() === "Against 3 in a row,no bets,–,–");
+ok("the menu and the table offer the same choices", (await x.p.$$eval("#barPick option", (o) => o.map((y) => y.textContent).join())) === t.map((y) => y[0]).join() && t[9][0] === "Favorite up to 55¢" && t[10].join() === "Against 3 in a row,no bets,–,–" && t[11][0] === "55¢ + against 3");
 ok("the favorite up to 55¢ in the table matches the same hand count", is(9, "Favorite up to 55¢", "1 of 4", "−113.0¢") && /^−28\.[23]¢/.test(t[9][3]), JSON.stringify(t[9]));
 await x.p.selectOption("#barPick", "2"); let c = await card();
 ok("2¢ matches a hand count", c[0].join() === "6,3,2 of 3,+28.0¢,+9.3¢," + first[0][5], c[0].join());
@@ -88,7 +88,7 @@ ok("the other two market menus and the saved rows don't move with it", (await x.
 await x.p.evaluate(() => document.getElementById("copyCsv").click()); await x.p.waitForTimeout(60); ok("the CSV still has every window", (await x.p.inputValue("#csvOut")).trim().split("\n").length === 6, await x.p.inputValue("#csvOut"));
 await x.p.selectOption("#logMood", "all"); ok("going back restores the whole scorecard", (await sc()) === whole && !(await x.p.isVisible("#whatIf")));
 ok("no page errors with the market menu", !x.errs.length, x.errs.join()); await x.p.close();
-x = await open([row(1, 0.60, 50, 51, "up", 52, "up")], 320); await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("the menu stays when a market has no windows yet", (await x.p.isVisible("#barMood")) && t.length === 11 && t.every((r) => r[1] === "no bets") && /^From 0 settled jumpy windows\./.test(await note()));
+x = await open([row(1, 0.60, 50, 51, "up", 52, "up")], 320); await x.p.selectOption("#barMood", "jumpy"); t = await x.table(); ok("the menu stays when a market has no windows yet", (await x.p.isVisible("#barMood")) && t.length === 12 && t.every((r) => r[1] === "no bets") && /^From 0 settled jumpy windows\./.test(await note()));
 await x.p.selectOption("#logMood", "jumpy"); ok("a market with no windows yet says so", (await x.p.isVisible("#logEmpty")) && (await x.p.textContent("#logEmpty")) === "No jumpy windows yet." && (await x.p.textContent("#sN")) === "0" && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await x.p.close();
 // Two sides at the same price: there is no favorite, so no bet. A price that can't be bought is no bet either.

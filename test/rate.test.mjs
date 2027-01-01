@@ -14,6 +14,7 @@ const rows = [...Array(N)].map((_, i) => {
 const fav = (u, d) => u > d ? "up" : d > u ? "down" : null, won = (set, pick) => set.map((r) => [pick(r), r.result]).filter((x) => x[0]).map((x) => x[0] === x[1]);
 const say = (h, few = "trend too few") => { const pct = (a) => Math.round(100 * a.filter((x) => x).length / a.length), now = pct(h), last = pct(h.slice(h.length - 20)); return { now: now + "%", of: h.filter((x) => x).length + " of " + h.length, trend: h.length > 20 ? "trend " + last + "% " + (last > now ? "▲" : last < now ? "▼" : "=") : few }; };
 const at = (min) => (r) => r.my.edge >= min ? r.my.side : null, always = (r) => fav(r.upAsk, r.downAsk), near = (r) => Math.max(r.upAsk, r.downAsk) <= 55 ? always(r) : null, seven = (r) => fav(r.looks[0].upAsk, r.looks[0].downAsk), near7 = (r) => Math.max(r.looks[0].upAsk, r.looks[0].downAsk) <= 55 ? seven(r) : null;
+const pair = (set) => set.flatMap((r) => [near(r), three(r)].filter(Boolean).map((p) => p === r.result));      // "55¢ + against 3": up to two bets in a window
 const three = (r) => { const i = rows.indexOf(r); return i > 2 && rows[i - 1].result === rows[i - 2].result && rows[i - 2].result === rows[i - 3].result ? rows[i - 1].result === "up" ? "down" : "up" : null; }, jumpy = (r) => r.move === 90, BARS = [0, 1, 2, 3, 4, 5, 7, 10];
 async function open(list, width = 390) {
   const p = await b.newPage({ viewport: { width, height: 900 }, timezoneId: "America/New_York", locale: "en-US" }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.clock.install({ time: T + 6e4 });
@@ -25,9 +26,9 @@ async function open(list, width = 390) {
 }
 const same = (name, got, want) => ok(name, J(got) === J(want), "\n  got  " + J(got) + "\n  want " + J(want));
 let x = await open([...rows].reverse());
-const bars = async () => (await x.read("#barRows tr")).map((r) => r[1]), cell = (h) => h.length ? [say(h).now, say(h).of, say(h).trend] : ["no bets"], all = (set) => [...BARS.map((m) => won(set, at(m))), won(set, always), won(set, near), won(set, three)].map(cell);
+const bars = async () => (await x.read("#barRows tr")).map((r) => r[1]), cell = (h) => h.length ? [say(h).now, say(h).of, say(h).trend] : ["no bets"], all = (set) => [...BARS.map((m) => won(set, at(m))), won(set, always), won(set, near), won(set, three), pair(set)].map(cell);
 ok("the made-up windows show every kind of trend", ["▲", "▼", "few"].every((k) => all(rows).some((c) => (c[2] || "").endsWith(k))), J(all(rows)));
-same("thresholds card, all eleven", await bars(), all(rows));
+same("thresholds card, all twelve", await bars(), all(rows));
 await x.p.selectOption("#barMood", "jumpy"); same("thresholds card, jumpy only", await bars(), all(rows.filter(jumpy))); await x.p.selectOption("#barMood", "all");
 const score = async () => [await x.tile("sWin"), await x.tile("sRate"), (await x.tile("sTrend")).trim()], tiles = (h) => { const s = say(h, "–"); return [s.of, s.now, s.trend.replace("trend ", "")]; };
 same("scorecard, the 3¢ rule", await score(), tiles(won(rows, at(3))));

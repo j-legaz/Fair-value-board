@@ -2,6 +2,15 @@
 
 Dated entries only. Nothing here or in the log is edited after the fact; a mistake gets a new entry.
 
+## 2027-01-01: "55¢ + against 3" on the scorecard
+John asked for the combo on the scorecard. It is a choice in the scorecard's menu and, as they share one list, a row of the thresholds card, before "Near-certain favorite".
+
+- One $1 contract a bet, like every other rule there. A window can hold two bets: the list shows both, with their sum, and tapping a window says which rule made which.
+- On opposite sides both are counted: one wins, one loses, about 5 cents down for the pair. (The demo bot sits those out.)
+- The range counts each window once, because two bets in a window share one result. Counting them as separate draws would make it look surer than it is.
+
+Page only. Saved rows, the CSV, every other rule's numbers and the running tests are unchanged. Checks: `test/both.test.mjs` (29), with a second count over four markets and time ranges.
+
 ## 2027-01-01: the two rules side by side now split the bet
 John asked for $10 on each at $20 a bet. "55¢ + against 3" on the $1,000 graph now puts half the bet size on each of its two rules, for dollars and for shares of the balance. A rule that bets alone still bets half. So the line never has more at stake than the others, and it comes out at about the average of the two instead of their sum. This replaces the full bet each in the entry below. Page only; every other strategy's numbers are as before. Checks: `test/both.test.mjs` (13).
 
