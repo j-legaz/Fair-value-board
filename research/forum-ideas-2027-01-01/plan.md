@@ -30,3 +30,12 @@ Fair value against Kalshi's price with a 3, 6 or 10¢ gap (clawd research page; 
 
 ## Can't be tested here
 Polymarket against Kalshi (no Polymarket history here; they settle on different price sources). A 5-minute market leading the 15-minute one. Anything faster than a minute: lag trades after a Binance move, and buying in the last 10 to 20 seconds.
+
+## Second round, added Jan 1, 2027, 7:20 PM ET, before any of these was scored
+John asked for another look at Reddit and other forums. Reddit is blocked to these tools (the fetch answered "access to this website has been blocked"), so it still could not be read. New places read: the Simple Kalshi Bot's documentation, a TradingView script written for Kalshi's 15-minute Bitcoin market, a developer's build notes (chudi.dev), Strike15's own backtest summary, a Kalshi research page (clawd), a YouTube title, trade-press pieces. Same data, scoring and bar as above. Seven more cells, about 42 in all.
+
+R1. **60-second momentum at the open** (Simple Kalshi Bot "MOMENTUM"). Bitcoin (Bitstamp) at the open against 60 seconds earlier: higher, buy Up; otherwise Down. Bought at the end of minute 1, the first price these records have. 1 cell.
+R2. **Consensus** (same bot, "CONSENSUS"). Only when R1 and the last window's winner point the same way; that side, end of minute 1. 1 cell.
+R3. **Wait for a bargain** (same bot, "PREVIOUS_2" and "CONSENSUS_2", price limit 45¢). The last window's winner, bought at the first minute's end from 1 to 12 that its ask is 45¢ or less; no bet otherwise. Apart: the same only when R2's consensus held at the open. 2 cells.
+R4. **Seven-signal vote** (TradingView "Kalshi 15m BTC Intel", alert at 6 of 7). On Bitstamp 1-minute bars at the open: EMA 27 against 63 (ignored inside 0.01% of the price); RSI 14 on 3-minute closes (above 55 up, below 45 down); volume of the last 15 minutes at 1.5 times its 4-hour average or more, in the direction of the 15-minute move; the 15-minute move (ignored inside 0.05%); EMA-5 of 1-minute returns; that against 5 minutes earlier; net direction of the last 5 closes. The page gives no dead-band sizes, so the two above are set here. Buy the majority side at the end of minute 1 when 6 or more agree; apart, when all 7 agree. 2 cells.
+R5. **Lead lock-in** (Strike15's backtest row "0.15% lead, 90 to 98¢, minutes 10 to 13"; clawd's 0.15%). The first minute's end from 10 to 13 at which Bitcoin (Bitstamp) is 0.15% or more from the target and that side's ask is 90 to 98¢: buy it. 1 cell.
